@@ -274,3 +274,16 @@ class SchemaConsistency(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInvisibleAndLimits(unittest.TestCase):
+    def errs(self, args):
+        return validate.run_errors({"command": "npx", "args": args})
+
+    def test_invisible_and_control_characters_are_refused(self):
+        for bad in ("x\u202ey", "x\u200by", "x\x07y", "x\u2066y"):
+            self.assertTrue(any("invisible" in e for e in self.errs(["-y", "pkg@1.0.0", bad])), repr(bad))
+
+    def test_too_many_or_too_long_arguments_are_refused(self):
+        self.assertTrue(any("at most" in e for e in self.errs(["-y", "pkg@1.0.0"] + ["x"] * 40)))
+        self.assertTrue(any("longer than" in e for e in self.errs(["-y", "pkg@1.0.0", "a" * 300])))

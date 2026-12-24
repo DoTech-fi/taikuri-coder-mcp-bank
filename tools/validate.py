@@ -9,6 +9,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -127,6 +128,10 @@ def _docker_errors(args, env_names):
     return errs
 
 
+MAX_ARGS = 32
+MAX_ARG_LEN = 256
+
+
 def run_errors(run, env_names=None):
     """Problems with a run object. env_names: names declared in the entry's env list."""
     if not isinstance(run, dict):
@@ -140,10 +145,18 @@ def run_errors(run, env_names=None):
         errs.append(f'run.command must be one of {list(COMMANDS)}, got {cmd!r}')
     if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
         return errs + ["run.args must be a list of strings"]
+    if len(args) > MAX_ARGS:
+        errs.append(f"run has {len(args)} args, at most {MAX_ARGS}")
     for a in args:
         bad = sorted(set(a) & METACHARS)
         if bad:
             errs.append(f"run arg {a!r} contains shell metacharacters {bad}")
+        if len(a) > MAX_ARG_LEN:
+            errs.append(f"a run argument is longer than {MAX_ARG_LEN} characters")
+        for ch in a:
+            if unicodedata.category(ch) in ("Cc", "Cf"):
+                errs.append(f"run arg contains a control or invisible character (U+{ord(ch):04X}): arguments must be plain text")
+                break
     if cmd == "npx":
         if len(args) < 2 or args[0] != "-y":
             errs.append('npx args must start with "-y", "<package>@<x.y.z>"')
