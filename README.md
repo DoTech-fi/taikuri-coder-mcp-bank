@@ -1,0 +1,124 @@
+# taikuri-coder MCP bank
+
+The bank is a catalog of MCP servers that taikuri-coder
+can install. All of it lives in one file, `catalog.json`. Every entry gives a pinned command or an
+https URL, the environment variable names it needs (names only, never values), and a trust level.
+
+## How clients use it
+
+Clients fetch the raw file from `main`:
+
+```
+https://raw.githubusercontent.com/dotech/taikuri-coder-mcp-bank/main/catalog.json
+```
+
+Its shape:
+
+```json
+{
+  "version": 1,
+  "updated": "2026-12-24T21:41:00Z",
+  "entries": [
+    {
+      "id": "modelcontextprotocol-server-git",
+      "title": "Git",
+      "summary": "Read, search and manipulate Git repositories: status, diff, log, commit, branch and more",
+      "trust": "registry",
+      "registry_name": "io.github.modelcontextprotocol/server-git",
+      "transport": "stdio",
+      "run": {"command": "uvx", "args": ["mcp-server-git==2026.12.18"]},
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "added": "2026-12-24"
+    }
+  ]
+}
+```
+
+- `version` is always `1`. Clients should refuse any other value.
+- Entries are sorted by `id`. Ids are unique and stay the same over time.
+- `transport` is `stdio` (start `run.command` with `run.args`) or `http` (connect to `url`).
+- `run.command` is always one of `npx`, `uvx` or `docker`. Versions and image tags are always pinned.
+- `env` lists what the user must provide: `name`, `required`, `secret`, `description`.
+  Docker entries made by the importer pass every env name through as `-e NAME` before the image, so
+  the value comes from the environment of the process that starts docker. The validator does not
+  enforce this for hand-written entries.
+- `capabilities` says what the server can touch (`browser`, `filesystem`, `network`, ...). It may be empty.
+  An empty list means "not yet curated". It does not mean "touches nothing".
+
+The full contract is in [`schema/entry.schema.json`](schema/entry.schema.json) and
+[`schema/catalog.schema.json`](schema/catalog.schema.json). [`tools/validate.py`](tools/validate.py)
+is the reference implementation, and CI runs it on every change.
+
+## Trust levels
+
+| trust | What it means | What it does NOT mean |
+|---|---|---|
+| `verified` | A DoTech maintainer reviewed this exact pinned version (the `reviewed` field says what was reviewed, for example "source at tag v0.0.41"). They also recorded `verified_by` and `verified_at`. | It is not a guarantee of safety, a security audit of every dependency, or a claim about any other version. When the pin changes, the entry must be reviewed again. |
+| `registry` | When it was imported, the server was listed and active in the official [MCP Registry](https://registry.modelcontextprotocol.io), and the entry was its latest version there. `registry_name` is its name in the registry. The registry checked that the publisher owns that namespace (GitHub account or domain). | Nobody audited the code. The registry checks namespace ownership, not behaviour. A registry entry can still do anything its command allows. |
+| `community` | Someone proposed it by pull request and it passed the format and safety checks (pinned versions, command allowlist, no shell metacharacters, https only, no dangerous docker flags). | No code review and no identity check. Read the source before you use it. |
+
+Clients should always show the trust level to the user.
+
+## Adding an entry
+
+### By hand
+
+1. Add an object to `entries` in `catalog.json`, in id order, with `"trust": "community"`.
+2. Run `python3 tools/validate.py` until it prints `OK`, then `python3 tools/validate.py --online`.
+3. Open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### With taikuri-coder
+
+The taikuri-coder CLI has a `taikuri-coder mcp bank add` command for proposing entries. Its options
+are in the taikuri-coder documentation. Whatever it produces must pass `tools/validate.py` and arrive
+here as a pull request like any other change. New entries are `community` or `registry`, never
+`verified`.
+
+### From the MCP Registry
+
+```
+python3 tools/import_registry.py --name io.github.microsoft/playwright-mcp
+python3 tools/import_registry.py --search filesystem --limit 5 --dry-run
+```
+
+The importer only writes `registry` entries. It never changes `verified` or `community` entries.
+
+- It keeps only records whose `status` is `active` and that are the latest version.
+- It picks the first option that satisfies the contract, in this order: npm package (`npx -y pkg@ver`),
+  pypi package (`uvx pkg==ver`), oci package (`docker run -i --rm [-e NAME ...] image:tag`),
+  streamable-http remote, sse remote. sse is used only when no streamable-http remote exists, and
+  both kinds of remote become `transport: "http"`.
+- It skips a record, and says why, when nothing satisfies the contract. Reasons include:
+  - an unpinned version or a `:latest` image
+  - a non-https or templated URL
+  - a remote that needs HTTP headers
+  - an `mcpb` or other unknown package type
+  - an env name that breaks the contract
+  - no https source URL
+  - an id collision
+- **Id rule:** take the registry name, strip a leading `io.github.`, lowercase it, replace each run of
+  characters outside `[a-z0-9]` with `-`, trim `-`, and cut it to 64 characters. For example,
+  `io.github.microsoft/playwright-mcp` becomes `microsoft-playwright-mcp` and `com.stripe/mcp`
+  becomes `com-stripe-mcp`. Existing entries are matched by `registry_name` first, so their id and
+  `added` never change. Hand-curated `capabilities` and `tags` are kept.
+- **Contract gaps:**
+  - The contract has no field for HTTP headers, so remotes that need them are skipped.
+  - Docker args cannot follow the image, so a server that needs container args cannot be expressed.
+  - Arguments that need user input (for example, the filesystem server's allowed directory) are not
+    added to `run.args`. The importer prints a note, and the client must ask the user and append them.
+  - Docker runtime arguments other than `-e NAME={value}` (for example, `-p`) are dropped.
+
+## How verification works
+
+Only maintainers listed in [`.github/MAINTAINERS`](.github/MAINTAINERS) can set `trust: "verified"`.
+A CI job reads that file and the old catalog from the base branch. It fails a pull request whose
+author is not listed there when the PR makes an entry `verified` (a promotion or a new entry) or
+changes an entry that is already `verified`. The
+review steps are in [CONTRIBUTING.md](CONTRIBUTING.md#promoting-an-entry-to-verified).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

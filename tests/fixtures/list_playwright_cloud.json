@@ -1,0 +1,83 @@
+{
+    "servers": [
+        {
+            "server": {
+                "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+                "name": "com.microsoft/playwright-cloud-browsers",
+                "description": "Managed Playwright cloud browsers for scalable browser automation and AI agent workflows",
+                "title": "Playwright Cloud Browsers",
+                "version": "1.0.0",
+                "websiteUrl": "https://aka.ms/pww/mcp/docs",
+                "remotes": [
+                    {
+                        "type": "streamable-http",
+                        "url": "https://{region}.mcp.playwright.microsoft.com/playwrightworkspaces/{workspaceId}/mcp",
+                        "variables": {
+                            "region": {
+                                "description": "Azure region hosting the Playwright workspace",
+                                "isRequired": true,
+                                "placeholder": "eastus"
+                            },
+                            "workspaceId": {
+                                "description": "Playwright workspace ID",
+                                "isRequired": true
+                            }
+                        }
+                    }
+                ]
+            },
+            "_meta": {
+                "io.modelcontextprotocol.registry/official": {
+                    "status": "active",
+                    "statusChangedAt": "2026-10-23T07:02:50.399179Z",
+                    "publishedAt": "2026-10-23T07:02:50.399179Z",
+                    "updatedAt": "2026-10-23T07:02:50.399179Z",
+                    "isLatest": false
+                }
+            }
+        },
+        {
+            "server": {
+                "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+                "name": "com.microsoft/playwright-cloud-browsers",
+                "description": "Managed Playwright cloud browsers for scalable browser automation and AI agent workflows",
+                "title": "Playwright Cloud Browsers",
+                "repository": {
+                    "url": "https://github.com/Azure/playwright-workspaces/",
+                    "source": "github"
+                },
+                "version": "1.0.1",
+                "websiteUrl": "https://aka.ms/pww/mcp/docs",
+                "remotes": [
+                    {
+                        "type": "streamable-http",
+                        "url": "https://{region}.mcp.playwright.microsoft.com/playwrightworkspaces/{workspaceId}/mcp",
+                        "variables": {
+                            "region": {
+                                "description": "Azure region hosting the Playwright workspace",
+                                "isRequired": true,
+                                "placeholder": "eastus"
+                            },
+                            "workspaceId": {
+                                "description": "Playwright workspace ID",
+                                "isRequired": true
+                            }
+                        }
+                    }
+                ]
+            },
+            "_meta": {
+                "io.modelcontextprotocol.registry/official": {
+                    "status": "active",
+                    "statusChangedAt": "2026-10-27T07:53:59.419104Z",
+                    "publishedAt": "2026-10-27T07:53:59.419104Z",
+                    "updatedAt": "2026-10-27T07:53:59.419104Z",
+                    "isLatest": true
+                }
+            }
+        }
+    ],
+    "metadata": {
+        "count": 2
+    }
+}

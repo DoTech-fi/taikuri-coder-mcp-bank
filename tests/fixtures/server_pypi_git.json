@@ -1,0 +1,33 @@
+{
+    "server": {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.github.modelcontextprotocol/server-git",
+        "description": "Read, search and manipulate Git repositories: status, diff, log, commit, branch and more",
+        "title": "Git",
+        "repository": {
+            "url": "https://github.com/modelcontextprotocol/servers",
+            "source": "github",
+            "subfolder": "src/git"
+        },
+        "version": "2026.12.18",
+        "packages": [
+            {
+                "registryType": "pypi",
+                "identifier": "mcp-server-git",
+                "version": "2026.12.18",
+                "transport": {
+                    "type": "stdio"
+                }
+            }
+        ]
+    },
+    "_meta": {
+        "io.modelcontextprotocol.registry/official": {
+            "status": "active",
+            "statusChangedAt": "2026-12-18T07:25:45.394718Z",
+            "publishedAt": "2026-12-18T07:25:45.394718Z",
+            "updatedAt": "2026-12-18T07:25:45.394718Z",
+            "isLatest": true
+        }
+    }
+}
