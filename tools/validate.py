@@ -9,7 +9,6 @@ import argparse
 import json
 import re
 import sys
-import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -153,10 +152,8 @@ def run_errors(run, env_names=None):
             errs.append(f"run arg {a!r} contains shell metacharacters {bad}")
         if len(a) > MAX_ARG_LEN:
             errs.append(f"a run argument is longer than {MAX_ARG_LEN} characters")
-        for ch in a:
-            if unicodedata.category(ch) in ("Cc", "Cf"):
-                errs.append(f"run arg contains a control or invisible character (U+{ord(ch):04X}): arguments must be plain text")
-                break
+        if not re.fullmatch(r"[\x20-\x7e]*", a):
+            errs.append(f"run arguments must be printable ASCII (no control, invisible or non-ASCII characters): {a!r}")
     if cmd == "npx":
         if len(args) < 2 or args[0] != "-y":
             errs.append('npx args must start with "-y", "<package>@<x.y.z>"')
