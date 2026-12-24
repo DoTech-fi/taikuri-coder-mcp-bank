@@ -1,0 +1,872 @@
+{
+  "version": 1,
+  "updated": "2026-12-24T21:41:07Z",
+  "entries": [
+    {
+      "id": "ai-exa-exa",
+      "title": "Exa",
+      "summary": "Official Exa MCP for web search, content fetching, and multi-step research.",
+      "trust": "registry",
+      "registry_name": "ai.exa/exa",
+      "transport": "http",
+      "url": "https://mcp.exa.ai/mcp",
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/exa-labs/exa-mcp-server",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "brave-brave-search-mcp-server",
+      "title": "io.github.brave/brave-search-mcp-server",
+      "summary": "Brave Search MCP Server: web results, images, videos, rich results, AI summaries, and more.",
+      "trust": "registry",
+      "registry_name": "io.github.brave/brave-search-mcp-server",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@brave/brave-search-mcp-server@2.2.0"
+        ]
+      },
+      "env": [
+        {
+          "name": "BRAVE_API_KEY",
+          "required": true,
+          "secret": true,
+          "description": "Your API key for the service"
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/brave/brave-search-mcp-server",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "chromedevtools-chrome-devtools-mcp",
+      "title": "Chrome DevTools MCP",
+      "summary": "MCP server for Chrome DevTools",
+      "trust": "registry",
+      "registry_name": "io.github.ChromeDevTools/chrome-devtools-mcp",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "chrome-devtools-mcp@1.17.0"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "com-stripe-mcp",
+      "title": "com.stripe/mcp",
+      "summary": "MCP server integrating with Stripe - tools for customers, products, payments, and more.",
+      "trust": "registry",
+      "registry_name": "com.stripe/mcp",
+      "transport": "http",
+      "url": "https://mcp.stripe.com",
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/stripe/agent-toolkit",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "com-vercel-vercel-mcp",
+      "title": "com.vercel/vercel-mcp",
+      "summary": "An MCP server for Vercel",
+      "trust": "registry",
+      "registry_name": "com.vercel/vercel-mcp",
+      "transport": "http",
+      "url": "https://mcp.vercel.com",
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/vercel/vercel-mcp-overview",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "firecrawl-firecrawl-mcp-server",
+      "title": "Firecrawl MCP Server",
+      "summary": "Search, scrape, and crawl the web, plus Firecrawl Alexandria, our library of everything else.",
+      "trust": "registry",
+      "registry_name": "io.github.firecrawl/firecrawl-mcp-server",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "firecrawl-mcp@3.47.0"
+        ]
+      },
+      "env": [
+        {
+          "name": "FIRECRAWL_API_KEY",
+          "required": false,
+          "secret": true,
+          "description": "Your API key for Firecrawl"
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/firecrawl/firecrawl-mcp-server.git",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "getsentry-sentry-mcp",
+      "title": "Sentry",
+      "summary": "MCP server for Sentry - error monitoring, issue tracking, and debugging for AI assistants",
+      "trust": "registry",
+      "registry_name": "io.github.getsentry/sentry-mcp",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@sentry/mcp-server@4.9.0"
+        ]
+      },
+      "env": [
+        {
+          "name": "SENTRY_AUTH_TOKEN",
+          "required": false,
+          "secret": true,
+          "description": "Sentry auth token. Optional after `npx -y @sentry/mcp-server auth login`."
+        },
+        {
+          "name": "SENTRY_HOST",
+          "required": false,
+          "secret": false,
+          "description": "Self-hosted Sentry hostname or URL. Takes precedence over SENTRY_URL. Defaults to sentry.io."
+        },
+        {
+          "name": "SENTRY_URL",
+          "required": false,
+          "secret": false,
+          "description": "Self-hosted Sentry URL, such as https://sentry.example.com. Defaults to sentry.io."
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/getsentry/toolkit",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "github-github-mcp-server",
+      "title": "GitHub",
+      "summary": "Connect AI assistants to GitHub - manage repos, issues, PRs, and workflows through natural language.",
+      "trust": "registry",
+      "registry_name": "io.github.github/github-mcp-server",
+      "transport": "stdio",
+      "run": {
+        "command": "docker",
+        "args": [
+          "run",
+          "-i",
+          "--rm",
+          "-e",
+          "GITHUB_PERSONAL_ACCESS_TOKEN",
+          "ghcr.io/github/github-mcp-server:2.4.2"
+        ]
+      },
+      "env": [
+        {
+          "name": "GITHUB_PERSONAL_ACCESS_TOKEN",
+          "required": false,
+          "secret": true,
+          "description": "Optional GitHub Personal Access Token. Omit to log in with OAuth on first use."
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/github/github-mcp-server",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "grafana-mcp-grafana",
+      "title": "Grafana",
+      "summary": "An MCP server giving access to Grafana dashboards, data and more.",
+      "trust": "registry",
+      "registry_name": "io.github.grafana/mcp-grafana",
+      "transport": "stdio",
+      "run": {
+        "command": "docker",
+        "args": [
+          "run",
+          "-i",
+          "--rm",
+          "-e",
+          "GRAFANA_URL",
+          "-e",
+          "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+          "-e",
+          "GRAFANA_USERNAME",
+          "-e",
+          "GRAFANA_PASSWORD",
+          "-e",
+          "GRAFANA_ORG_ID",
+          "-e",
+          "GRAFANA_EXTRA_HEADERS",
+          "-e",
+          "GRAFANA_FORWARD_HEADERS",
+          "docker.io/grafana/mcp-grafana:2.10.0"
+        ]
+      },
+      "env": [
+        {
+          "name": "GRAFANA_URL",
+          "required": true,
+          "secret": false,
+          "description": "URL to your Grafana instance"
+        },
+        {
+          "name": "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+          "required": false,
+          "secret": true,
+          "description": "Service account token used to authenticate with your Grafana instance"
+        },
+        {
+          "name": "GRAFANA_USERNAME",
+          "required": false,
+          "secret": false,
+          "description": "Username to authenticate with your Grafana instance"
+        },
+        {
+          "name": "GRAFANA_PASSWORD",
+          "required": false,
+          "secret": true,
+          "description": "Password to authenticate with your Grafana instance"
+        },
+        {
+          "name": "GRAFANA_ORG_ID",
+          "required": false,
+          "secret": false,
+          "description": "Organization ID for multi-org support. Can also be set via X-Grafana-Org-Id header in SSE/streamable HTTP transports."
+        },
+        {
+          "name": "GRAFANA_EXTRA_HEADERS",
+          "required": false,
+          "secret": false,
+          "description": "JSON object of additional HTTP headers to send with all Grafana API requests"
+        },
+        {
+          "name": "GRAFANA_FORWARD_HEADERS",
+          "required": false,
+          "secret": false,
+          "description": "Comma-separated list of HTTP header names to forward from the incoming request to Grafana (SSE/streamable-http only). Example: Cookie,X-Session-Id"
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/grafana/mcp-grafana",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "hashicorp-terraform-mcp-server",
+      "title": "Terraform",
+      "summary": "Generate more accurate Terraform and automate workflows for HCP Terraform and Terraform Enterprise",
+      "trust": "registry",
+      "registry_name": "io.github.hashicorp/terraform-mcp-server",
+      "transport": "stdio",
+      "run": {
+        "command": "docker",
+        "args": [
+          "run",
+          "-i",
+          "--rm",
+          "-e",
+          "TFE_ADDRESS",
+          "-e",
+          "TFE_TOKEN",
+          "-e",
+          "ENABLE_TF_OPERATIONS",
+          "docker.io/hashicorp/terraform-mcp-server:1.4.1"
+        ]
+      },
+      "env": [
+        {
+          "name": "TFE_ADDRESS",
+          "required": false,
+          "secret": false,
+          "description": "HCP Terraform or Terraform Enterprise base URL."
+        },
+        {
+          "name": "TFE_TOKEN",
+          "required": false,
+          "secret": true,
+          "description": "HCP Terraform or Terraform Enterprise API token used to authenticate requests."
+        },
+        {
+          "name": "ENABLE_TF_OPERATIONS",
+          "required": false,
+          "secret": false,
+          "description": "Set to true to enable tools that execute Terraform operations requiring explicit approval."
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/hashicorp/terraform-mcp-server",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "microsoft-playwright-mcp",
+      "title": "io.github.microsoft/playwright-mcp",
+      "summary": "Playwright Tools for MCP",
+      "trust": "registry",
+      "registry_name": "io.github.microsoft/playwright-mcp",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@playwright/mcp@0.0.86"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/microsoft/playwright-mcp",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "modelcontextprotocol-server-fetch",
+      "title": "Fetch",
+      "summary": "Fetches web content and converts it to Markdown for an LLM to read",
+      "trust": "registry",
+      "registry_name": "io.github.modelcontextprotocol/server-fetch",
+      "transport": "stdio",
+      "run": {
+        "command": "uvx",
+        "args": [
+          "mcp-server-fetch==2026.12.18"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "modelcontextprotocol-server-filesystem",
+      "title": "Filesystem",
+      "summary": "Read, write, search and edit files, with access limited to allowed directories or client Roots",
+      "trust": "registry",
+      "registry_name": "io.github.modelcontextprotocol/server-filesystem",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2.5.0"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "modelcontextprotocol-server-git",
+      "title": "Git",
+      "summary": "Read, search and manipulate Git repositories: status, diff, log, commit, branch and more",
+      "trust": "registry",
+      "registry_name": "io.github.modelcontextprotocol/server-git",
+      "transport": "stdio",
+      "run": {
+        "command": "uvx",
+        "args": [
+          "mcp-server-git==2026.12.18"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "modelcontextprotocol-server-memory",
+      "title": "Memory",
+      "summary": "Persistent memory for an assistant, stored as a knowledge graph of entities and relations",
+      "trust": "registry",
+      "registry_name": "io.github.modelcontextprotocol/server-memory",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.4"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "modelcontextprotocol-server-sequential-thinking",
+      "title": "Sequential Thinking",
+      "summary": "Step-by-step problem solving through a sequence of thoughts that can be revised and branched",
+      "trust": "registry",
+      "registry_name": "io.github.modelcontextprotocol/server-sequential-thinking",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-sequential-thinking@2.2.2"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "modelcontextprotocol-server-time",
+      "title": "Time",
+      "summary": "Current time lookup and conversion between IANA timezones",
+      "trust": "registry",
+      "registry_name": "io.github.modelcontextprotocol/server-time",
+      "transport": "stdio",
+      "run": {
+        "command": "uvx",
+        "args": [
+          "mcp-server-time==2026.12.18"
+        ]
+      },
+      "env": [],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "mongodb-js-mongodb-mcp-server",
+      "title": "io.github.mongodb-js/mongodb-mcp-server",
+      "summary": "Official MongoDB MCP server: let AI agents search and manage databases and the Atlas data platform",
+      "trust": "registry",
+      "registry_name": "io.github.mongodb-js/mongodb-mcp-server",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "mongodb-mcp-server@3.6.0"
+        ]
+      },
+      "env": [
+        {
+          "name": "MDB_MCP_AGGREGATION_COUNT_MAX_TIME_MS_CAP",
+          "required": false,
+          "secret": false,
+          "description": "Deprecated. Use `aggregationCountTimeoutMs` instead."
+        },
+        {
+          "name": "MDB_MCP_AGGREGATION_COUNT_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "The maximum time in milliseconds for the count phase of aggregation operations. This is used to limit the time spent counting documents when determining if results were capped."
+        },
+        {
+          "name": "MDB_MCP_ALLOW_REQUEST_OVERRIDES",
+          "required": false,
+          "secret": false,
+          "description": "When set to true, allows configuration values to be overridden via request headers and query parameters."
+        },
+        {
+          "name": "MDB_MCP_API_CLIENT_ID",
+          "required": false,
+          "secret": true,
+          "description": "Atlas API client ID for authentication. Required for running Atlas tools."
+        },
+        {
+          "name": "MDB_MCP_API_CLIENT_SECRET",
+          "required": false,
+          "secret": true,
+          "description": "Atlas API client secret for authentication. Required for running Atlas tools."
+        },
+        {
+          "name": "MDB_MCP_ASSISTANT_BASE_URL",
+          "required": false,
+          "secret": false,
+          "description": "Base URL for the MongoDB Assistant API."
+        },
+        {
+          "name": "MDB_MCP_ATLAS_CLUSTER_LOG_MAX_SCAN_BYTES",
+          "required": false,
+          "secret": false,
+          "description": "Maximum number of decompressed bytes the atlas-get-cluster-logs tool scans per call. Logs are streamed rather than held in memory, so this bounds CPU time and network transfer, not memory."
+        },
+        {
+          "name": "MDB_MCP_ATLAS_TEMPORARY_DATABASE_USER_LIFETIME_MS",
+          "required": false,
+          "secret": false,
+          "description": "Time in milliseconds that temporary database users created when connecting to MongoDB Atlas clusters will remain active before being automatically deleted."
+        },
+        {
+          "name": "MDB_MCP_CONFIRMATION_REQUIRED_TOOLS",
+          "required": false,
+          "secret": false,
+          "description": "Comma separated values of tool names that require user confirmation before execution. Requires the client to support elicitation."
+        },
+        {
+          "name": "MDB_MCP_CONNECTION_CONNECT_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "Milliseconds a MongoDB connection may stay in the 'connecting' state (e.g. an in-progress OIDC flow) before it is closed. Bounds a dial that never settles so it cannot pin a connection indefinitely. Kept separate from connectionIdleTimeoutMs so lowering the idle timeout does not abort legitimate..."
+        },
+        {
+          "name": "MDB_MCP_CONNECTION_IDLE_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "Milliseconds a MongoDB connection may stay unused (no tool call touching it) before it is closed to release the underlying connection pool and its server-side state. Applied per connection regardless of its connection scope; the preconfigured connection is excluded, and the reaper runs on this ca..."
+        },
+        {
+          "name": "MDB_MCP_CONNECTION_SCOPE",
+          "required": false,
+          "secret": false,
+          "description": "Visibility scope for MongoDB connections created at runtime. With 'session' (the default), each MCP session only sees the connections it created (plus the shared 'preconfigured' one) and they are closed when the session ends. With 'global', connections are shared across all sessions and survive s..."
+        },
+        {
+          "name": "MDB_MCP_CONNECTION_STRING",
+          "required": false,
+          "secret": true,
+          "description": "MongoDB connection string for direct database connections, exposed under the connectionId \"preconfigured\". Optional, if not set, you'll need to call the connect tool before interacting with MongoDB data. Deprecated: prefer the \"preconfigured\" entry of connectionStrings."
+        },
+        {
+          "name": "MDB_MCP_CONNECTION_STRINGS",
+          "required": false,
+          "secret": true,
+          "description": "MongoDB connection strings keyed by name, as a JSON object (e.g. {\"preconfigured\": \"mongodb://...\", \"analytics\": \"mongodb://...\"}). Each name becomes a connectionId that the MongoDB tools can use directly, so one server can reach several deployments. Connections are opened on first use. Environme..."
+        },
+        {
+          "name": "MDB_MCP_DANGEROUS_HOST_BINDING",
+          "required": false,
+          "secret": false,
+          "description": "When set to true, allows binding the HTTP server (and monitoring server) to a non-loopback host such as 0.0.0.0, a LAN IP, or an empty host (all interfaces). Binding to a non-loopback host exposes the server to the entire network and can allow unauthorized access. Off by default: the server refus..."
+        },
+        {
+          "name": "MDB_MCP_DISABLE_SERVER_SIDE_JS",
+          "required": false,
+          "secret": false,
+          "description": "When set to true, disallows the use of server-side JavaScript operators (such as $where, $function, and $accumulator) in query filters and aggregation pipelines."
+        },
+        {
+          "name": "MDB_MCP_DISABLE_UNTRUSTED_DATA_WARNING",
+          "required": false,
+          "secret": false,
+          "description": "When set to true, tool responses include potentially untrusted data (such as documents or query results) as-is, without wrapping it in delimiters and a prompt-injection warning."
+        },
+        {
+          "name": "MDB_MCP_DISABLED_TOOLS",
+          "required": false,
+          "secret": false,
+          "description": "Comma separated values of tool names, operation types, and/or categories of tools that will be disabled."
+        },
+        {
+          "name": "MDB_MCP_DRY_RUN",
+          "required": false,
+          "secret": false,
+          "description": "When true, runs the server in dry mode: dumps configuration and enabled tools, then exits without starting the server."
+        },
+        {
+          "name": "MDB_MCP_ELICITATION_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "Time in milliseconds the user has to respond to an elicitation request (such as a tool confirmation prompt) before it fails."
+        },
+        {
+          "name": "MDB_MCP_EVICTION_IDLE_GRACE_M_S",
+          "required": false,
+          "secret": false,
+          "description": "How long a session must be idle before it becomes eligible for least-recently-used eviction when the HTTP transport is at its maxSessions cap (only used when transport is 'http'). Swept back to idleTimeoutMs when larger."
+        },
+        {
+          "name": "MDB_MCP_EXPORT_CLEANUP_INTERVAL_MS",
+          "required": false,
+          "secret": false,
+          "description": "Time in milliseconds between export cleanup cycles that remove expired export files."
+        },
+        {
+          "name": "MDB_MCP_EXPORT_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup. It is also used as the server-side time limit (maxTimeMS) for the export tool's find and aggregate cursors, overriding `timeoutMs` for exports."
+        },
+        {
+          "name": "MDB_MCP_EXPORTS_PATH",
+          "required": false,
+          "secret": false,
+          "description": "Folder to store exported data files."
+        },
+        {
+          "name": "MDB_MCP_EXTERNALLY_MANAGED_SESSIONS",
+          "required": false,
+          "secret": false,
+          "description": "When true, the 2025-era HTTP transport accepts a session ID supplied externally through the 'mcp-session-id' header. When an external ID is supplied, the initialization request is optional, and an implicitly re-initialized session restores the client's previously negotiated capabilities from the..."
+        },
+        {
+          "name": "MDB_MCP_HEALTH_CHECK_HOST",
+          "required": false,
+          "secret": false,
+          "description": "Deprecated. Use `monitoringServerHost` instead. Host address to bind the healthCheck HTTP server to (only used when transport is 'http'). If provided, `healthCheckPort` must also be set."
+        },
+        {
+          "name": "MDB_MCP_HEALTH_CHECK_PORT",
+          "required": false,
+          "secret": false,
+          "description": "Deprecated. Use `monitoringServerPort` instead. Port number for the healthCheck HTTP server (only used when transport is 'http'). If provided, `healthCheckHost` must also be set."
+        },
+        {
+          "name": "MDB_MCP_HTTP_BODY_LIMIT",
+          "required": false,
+          "secret": false,
+          "description": "Maximum size of the HTTP request body in bytes (only used when transport is 'http'). This value is passed as the optional limit parameter to the Express.js json() middleware."
+        },
+        {
+          "name": "MDB_MCP_HTTP_HEADERS",
+          "required": false,
+          "secret": false,
+          "description": "Header that the HTTP server will validate when making requests (only used when transport is 'http')."
+        },
+        {
+          "name": "MDB_MCP_HTTP_HOST",
+          "required": false,
+          "secret": false,
+          "description": "Host address to bind the HTTP server to (only used when transport is 'http')."
+        },
+        {
+          "name": "MDB_MCP_HTTP_PORT",
+          "required": false,
+          "secret": false,
+          "description": "Port number for the HTTP server (only used when transport is 'http'). Use 0 for a random port."
+        },
+        {
+          "name": "MDB_MCP_HTTP_RESPONSE_TYPE",
+          "required": false,
+          "secret": false,
+          "description": "The HTTP response type for tool responses: 'sse' for Server-Sent Events, 'json' for standard JSON responses."
+        },
+        {
+          "name": "MDB_MCP_IDLE_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "Idle timeout for a client to disconnect (only applies to http transport)."
+        },
+        {
+          "name": "MDB_MCP_INDEX_CHECK",
+          "required": false,
+          "secret": false,
+          "description": "When set to true, enforces that query operations must use an index, rejecting queries that perform a collection scan."
+        },
+        {
+          "name": "MDB_MCP_LOG_PATH",
+          "required": false,
+          "secret": false,
+          "description": "Folder to store logs."
+        },
+        {
+          "name": "MDB_MCP_LOGGERS",
+          "required": false,
+          "secret": false,
+          "description": "Comma separated values of logger types."
+        },
+        {
+          "name": "MDB_MCP_MAX_ACTIVE_CONNECTIONS",
+          "required": false,
+          "secret": false,
+          "description": "Maximum number of MongoDB connections a single scope (an MCP session by default, see connectionScope) can hold open. When exceeded, the scope's least-recently-used connection is closed and its connectionId revoked. The preconfigured connection does not count towards the limit."
+        },
+        {
+          "name": "MDB_MCP_MAX_BYTES_PER_QUERY",
+          "required": false,
+          "secret": false,
+          "description": "The maximum size in bytes for results from a find or aggregate tool call. This serves as an upper bound for the responseBytesLimit parameter in those tools."
+        },
+        {
+          "name": "MDB_MCP_MAX_DOCUMENTS_PER_QUERY",
+          "required": false,
+          "secret": false,
+          "description": "The maximum number of documents that can be returned by a find or aggregate tool call. For the find tool, the effective limit will be the smaller of this value and the tool's limit parameter."
+        },
+        {
+          "name": "MDB_MCP_MAX_SESSIONS",
+          "required": false,
+          "secret": false,
+          "description": "Maximum number of concurrent sessions the HTTP transport will hold in memory (only used when transport is 'http'). Each session holds a full server instance, transport, and timers, so choose a value based on your deployment's available memory; the default is a conservative safety net rather than..."
+        },
+        {
+          "name": "MDB_MCP_MAX_TIME_M_S",
+          "required": false,
+          "secret": false,
+          "description": "Deprecated. Use `timeoutMs` instead. The maximum time in milliseconds that operations are allowed to run on the MongoDB server."
+        },
+        {
+          "name": "MDB_MCP_MCP_CLIENT_LOG_LEVEL",
+          "required": false,
+          "secret": false,
+          "description": "Minimum severity level for log messages forwarded to the MCP client."
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_FEATURES",
+          "required": false,
+          "secret": false,
+          "description": "Features to expose on the monitoring server: health-check, metrics, and process-metrics. process-metrics exposes /metrics with Node.js process metrics (only used when transport is 'http' and monitoringServerHost/monitoringServerPort are set)."
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_HOST",
+          "required": false,
+          "secret": false,
+          "description": "Host address to bind the monitoring HTTP server to (only used when transport is 'http'). If provided, `monitoringServerPort` must also be set."
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_PORT",
+          "required": false,
+          "secret": false,
+          "description": "Port number for the monitoring HTTP server (only used when transport is 'http'). If provided, `monitoringServerHost` must also be set."
+        },
+        {
+          "name": "MDB_MCP_NOTIFICATION_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "Notification timeout for a client to be aware of disconnect (only applies to http transport)."
+        },
+        {
+          "name": "MDB_MCP_PREVIEW_FEATURES",
+          "required": false,
+          "secret": false,
+          "description": "Comma separated values of preview features that are enabled."
+        },
+        {
+          "name": "MDB_MCP_QUERY_COUNT_MAX_TIME_MS_CAP",
+          "required": false,
+          "secret": false,
+          "description": "Deprecated. Use `queryCountTimeoutMs` instead."
+        },
+        {
+          "name": "MDB_MCP_QUERY_COUNT_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "The maximum time in milliseconds for the count phase of find operations. This is used to limit the time spent counting documents when determining if results were capped."
+        },
+        {
+          "name": "MDB_MCP_READ_ONLY",
+          "required": false,
+          "secret": false,
+          "description": "When set to true, only allows read, connect, and metadata operation types, disabling create/update/delete operations."
+        },
+        {
+          "name": "MDB_MCP_READ_PREFERENCE",
+          "required": false,
+          "secret": false,
+          "description": "The read preference used for MongoDB connections. Defaults to 'secondaryPreferred' when unset. A readPreference set in the connection string takes precedence."
+        },
+        {
+          "name": "MDB_MCP_TELEMETRY",
+          "required": false,
+          "secret": false,
+          "description": "When set to disabled, disables telemetry collection."
+        },
+        {
+          "name": "MDB_MCP_TIMEOUT_MS",
+          "required": false,
+          "secret": false,
+          "description": "The maximum time in milliseconds that MongoDB operations run by tools are allowed to execute on the server, applied as the operation's maxTimeMS. It does not bound server selection or network time. Defaults to 120000 (2 minutes) when unset; set to 0 to disable."
+        },
+        {
+          "name": "MDB_MCP_TRANSPORT",
+          "required": false,
+          "secret": false,
+          "description": "Either 'stdio' or 'http'."
+        },
+        {
+          "name": "MDB_MCP_VOYAGE_API_KEY",
+          "required": false,
+          "secret": true,
+          "description": "API key for Voyage AI embeddings service (required for creating Atlas Local deployments with auto-embed vector search capabilities)."
+        },
+        {
+          "name": "MDB_MCP_WRITE_CONCERN",
+          "required": false,
+          "secret": false,
+          "description": "The write concern 'w' value used for MongoDB connections: 'majority' or the number of members (at least 1) that must acknowledge a write. Defaults to 'majority' when unset. A 'w' set in the connection string takes precedence."
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/mongodb-js/mongodb-mcp-server",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "tavily-ai-tavily-mcp",
+      "title": "io.github.tavily-ai/tavily-mcp",
+      "summary": "MCP server for advanced web search using Tavily",
+      "trust": "registry",
+      "registry_name": "io.github.tavily-ai/tavily-mcp",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "tavily-mcp@0.2.15"
+        ]
+      },
+      "env": [
+        {
+          "name": "TAVILY_API_KEY",
+          "required": true,
+          "secret": true,
+          "description": "Your Tavily API key from tavily.com"
+        },
+        {
+          "name": "DEFAULT_PARAMETERS",
+          "required": false,
+          "secret": false,
+          "description": "JSON string with default search parameters (e.g., {\"include_images\": true, \"max_results\": 15})"
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/tavily-ai/tavily-mcp",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "upstash-context7",
+      "title": "Context7",
+      "summary": "Up-to-date docs for AI agents",
+      "trust": "registry",
+      "registry_name": "io.github.upstash/context7",
+      "transport": "stdio",
+      "run": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@upstash/context7-mcp@4.9.19"
+        ]
+      },
+      "env": [
+        {
+          "name": "CONTEXT7_API_KEY",
+          "required": false,
+          "secret": true,
+          "description": "API key for authentication"
+        }
+      ],
+      "capabilities": [],
+      "tags": [],
+      "source": "https://github.com/upstash/context7",
+      "added": "2026-12-24"
+    }
+  ]
+}

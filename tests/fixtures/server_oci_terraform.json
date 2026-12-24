@@ -1,0 +1,70 @@
+{
+    "server": {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.github.hashicorp/terraform-mcp-server",
+        "description": "Generate more accurate Terraform and automate workflows for HCP Terraform and Terraform Enterprise",
+        "title": "Terraform",
+        "repository": {
+            "url": "https://github.com/hashicorp/terraform-mcp-server",
+            "source": "github"
+        },
+        "version": "1.4.1",
+        "packages": [
+            {
+                "registryType": "oci",
+                "identifier": "docker.io/hashicorp/terraform-mcp-server:1.4.1",
+                "runtimeHint": "docker",
+                "transport": {
+                    "type": "stdio"
+                },
+                "runtimeArguments": [
+                    {
+                        "description": "HCP Terraform or Terraform Enterprise base URL.",
+                        "variables": {
+                            "address": {
+                                "format": "string",
+                                "default": "https://app.terraform.io"
+                            }
+                        },
+                        "type": "named",
+                        "name": "-e",
+                        "value": "TFE_ADDRESS={address}"
+                    },
+                    {
+                        "description": "HCP Terraform or Terraform Enterprise API token used to authenticate requests.",
+                        "variables": {
+                            "token": {
+                                "format": "string",
+                                "isSecret": true
+                            }
+                        },
+                        "type": "named",
+                        "name": "-e",
+                        "value": "TFE_TOKEN={token}"
+                    },
+                    {
+                        "description": "Set to true to enable tools that execute Terraform operations requiring explicit approval.",
+                        "variables": {
+                            "enabled": {
+                                "format": "boolean",
+                                "default": "false"
+                            }
+                        },
+                        "type": "named",
+                        "name": "-e",
+                        "value": "ENABLE_TF_OPERATIONS={enabled}"
+                    }
+                ]
+            }
+        ]
+    },
+    "_meta": {
+        "io.modelcontextprotocol.registry/official": {
+            "status": "active",
+            "statusChangedAt": "2026-10-23T22:40:19.182577Z",
+            "publishedAt": "2026-10-23T22:40:19.182577Z",
+            "updatedAt": "2026-10-23T22:40:19.182577Z",
+            "isLatest": true
+        }
+    }
+}

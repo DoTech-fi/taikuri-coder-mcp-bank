@@ -1,0 +1,32 @@
+{
+    "server": {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.github.qordjr2037-ctrl/playwright-test-lint-mcp",
+        "description": "Local stdio MCP server to lint Playwright & Cypress E2E specs against 12 flakiness rules.",
+        "title": "Playwright Test Lint MCP (TestFoundry)",
+        "repository": {
+            "url": "https://github.com/qordjr2037-ctrl/playwright-test-lint-mcp",
+            "source": "github"
+        },
+        "version": "1.0.0",
+        "packages": [
+            {
+                "registryType": "mcpb",
+                "identifier": "https://github.com/qordjr2037-ctrl/playwright-test-lint-mcp/releases/download/v1.0.0/playwright-test-lint-mcp-1.0.0.mcpb",
+                "fileSha256": "fbff961951d7f356974e79006103247fb42ce21ee77fb8112a0e630885dece43",
+                "transport": {
+                    "type": "stdio"
+                }
+            }
+        ]
+    },
+    "_meta": {
+        "io.modelcontextprotocol.registry/official": {
+            "status": "active",
+            "statusChangedAt": "2026-12-19T08:41:49.472294Z",
+            "publishedAt": "2026-12-19T08:41:49.472294Z",
+            "updatedAt": "2026-12-19T08:41:49.472294Z",
+            "isLatest": true
+        }
+    }
+}
