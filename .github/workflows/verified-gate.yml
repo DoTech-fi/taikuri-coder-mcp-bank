@@ -6,12 +6,13 @@ name: verified-gate
 #   `git merge-tree` (a pure object computation), and the merged catalog.json is read as data.
 # - Gated changes need an APPROVED review on the PR head SHA by a maintainer who is not the
 #   PR author (reviews are fetched with the GitHub API as data).
+# - Runs ONLY from pull_request_target (workflow file from the base branch). It deliberately has no
+#   pull_request_review trigger: that event runs the workflow file of the PR merge ref, which the PR can edit.
+#   After a maintainer approves, they press "Re-run jobs" on this check; it then reads the new reviews.
 # - Fails closed: missing trusted files, a moved head, a merge conflict or a missing catalog fail it.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited, ready_for_review]
-  pull_request_review:
-    types: [submitted, dismissed, edited]
 
 permissions:
   contents: read

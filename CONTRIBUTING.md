@@ -42,9 +42,11 @@ You need only Python 3. There are no dependencies.
 | `python3 tools/validate.py catalog.json` checks every contract rule: fields, exact `run` shapes, shell metacharacters, https only, docker allowlist, unique and sorted ids, verified fields, formatting (it names the first line that differs) | yes |
 | `python3 tools/validate.py catalog.json --online` checks that each npm and pypi version exists. A 404 is an error, network trouble is a warning, and docker is skipped. | no (`continue-on-error`) |
 
-`.github/workflows/verified-gate.yml` runs on `pull_request_target`, and again on `pull_request_review`
-(submitted, dismissed or edited), so it re-runs when an approval arrives or is dismissed. It has
-read-only permissions and never runs code from the PR:
+`.github/workflows/verified-gate.yml` runs on `pull_request_target` only, so GitHub always uses the
+workflow file from the base branch. It does not re-run by itself when a review arrives: after approving,
+a maintainer presses "Re-run jobs" on the `verified-gate` check, and it reads the new reviews. (It has no
+`pull_request_review` trigger on purpose: that event runs the workflow file of the PR's merge ref, which the
+PR itself can edit.) It has read-only permissions and never runs code from the PR:
 
 1. It fetches the **current tip** of the base branch inside the job, and takes `tools/` and
    `.github/MAINTAINERS` from that tip. If a trusted file is missing there, it fails closed.
@@ -78,9 +80,9 @@ them the checks above can be bypassed:
 - Require approval of the most recent reviewable push.
 - Require review from Code Owners. `.github/CODEOWNERS` assigns `/.github/`, `/tools/`, `/schema/` and
   `/catalog.json` to `@dotech/taikuri-coder-mcp-bank-maintainers` (a placeholder team: create it, or
-  replace it with real logins). This also protects the gate workflow itself: `pull_request_review`
-  runs use the workflow file from the PR's merge ref, so a change to `.github/` must never merge
-  without maintainer review.
+  replace it with real logins). This also protects the gate workflow itself: a change to `.github/` must never merge
+  without maintainer review. A merge queue (which re-runs the checks on the merge result) is the best
+  way to make sure the gate saw the final state.
 - Require the status checks `validate` and `verified-gate` to pass.
 - Include administrators (do not allow bypassing these settings), and restrict who can push to `main`.
 
