@@ -81,8 +81,10 @@ them the checks above can be bypassed:
 - Require review from Code Owners. `.github/CODEOWNERS` assigns `/.github/`, `/tools/`, `/schema/` and
   `/catalog.json` to `@dotech/taikuri-coder-mcp-bank-maintainers` (a placeholder team: create it, or
   replace it with real logins). This also protects the gate workflow itself: a change to `.github/` must never merge
-  without maintainer review. A merge queue (which re-runs the checks on the merge result) is the best
-  way to make sure the gate saw the final state.
+  without maintainer review. A merge queue (which re-runs the checks on the merge result, just before the merge)
+  is REQUIRED for the gate to be trustworthy: without it a green check can outlive a dismissed approval or a
+  "changes requested" review. If you do not use a merge queue, a maintainer must press "Re-run jobs" on
+  `verified-gate` after every dismissal or change request, and again right before merging.
 - Require the status checks `validate` and `verified-gate` to pass.
 - Include administrators (do not allow bypassing these settings), and restrict who can push to `main`.
 
