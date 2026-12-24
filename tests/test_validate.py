@@ -281,7 +281,7 @@ class TestInvisibleAndLimits(unittest.TestCase):
         return validate.run_errors({"command": "npx", "args": args})
 
     def test_invisible_and_control_characters_are_refused(self):
-        for bad in ("x\u202ey", "x\u200by", "x\x07y", "x\u2066y"):
+        for bad in ("x\u202ey", "x\u200by", "x\x07y", "x\u2066y", "x\u2800y", "x\u3164y", "x\u00a0y", "x\ufe0fy", "x\u0301y", "cafe\u00e9", "x\u2028y", "x\u1160y"):
             self.assertTrue(any("invisible" in e for e in self.errs(["-y", "pkg@1.0.0", bad])), repr(bad))
 
     def test_too_many_or_too_long_arguments_are_refused(self):
