@@ -1,0 +1,59 @@
+name: verified-gate
+
+# Maintainer gate for trust "verified". Runs in the context of the BASE branch
+# (pull_request_target), so a pull request cannot change the scripts, the
+# MAINTAINERS list or this workflow to get past it. The PR's catalog.json is
+# read only as data with `git show`; nothing from the PR is ever executed.
+# The job fails closed: missing base scripts or a missing PR catalog fail it.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  verified-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the base branch (trusted scripts and MAINTAINERS)
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Require trusted files on the base branch
+        run: |
+          for f in tools/check_verified.py tools/validate.py .github/MAINTAINERS; do
+            if [ ! -f "$f" ]; then echo "ERROR: $f is missing on the base branch; failing closed"; exit 1; fi
+          done
+
+      - name: Fetch the PR catalog.json as data only
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gate"
+          cp catalog.json "$RUNNER_TEMP/gate/base.json" 2>/dev/null || echo "no base catalog.json (treated as empty)"
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$AUTH" fetch --no-tags --depth=1 "$SERVER/$REPO.git" \
+            "+refs/pull/$PR_NUMBER/head:refs/remotes/pr/head"
+          test "$(git rev-parse refs/remotes/pr/head)" = "$HEAD_SHA" || { echo "ERROR: PR head moved; re-run"; exit 1; }
+          git show "$HEAD_SHA:catalog.json" > "$RUNNER_TEMP/gate/head.json"
+
+      - name: Validate the PR catalog with the base validator
+        run: python3 -I tools/validate.py "$RUNNER_TEMP/gate/head.json"
+
+      - name: Check verified changes with the base gate
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: >
+          python3 -I tools/check_verified.py
+          "$RUNNER_TEMP/gate/base.json" "$RUNNER_TEMP/gate/head.json"
+          .github/MAINTAINERS "$PR_AUTHOR"

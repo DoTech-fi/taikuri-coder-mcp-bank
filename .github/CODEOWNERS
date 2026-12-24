@@ -1,0 +1,7 @@
+# Maintainer review is required for these paths. This only takes effect when branch
+# protection on main has "Require review from Code Owners" turned on.
+# Changes to verified entries in catalog.json are also gated by .github/workflows/verified-gate.yml.
+/.github/      @dotech/taikuri-coder-mcp-bank-maintainers
+/tools/        @dotech/taikuri-coder-mcp-bank-maintainers
+/schema/       @dotech/taikuri-coder-mcp-bank-maintainers
+/catalog.json  @dotech/taikuri-coder-mcp-bank-maintainers
