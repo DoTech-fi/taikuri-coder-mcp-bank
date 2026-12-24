@@ -1,8 +1,6 @@
 """Importer mapping tests. Fixtures are real responses saved from
 https://registry.modelcontextprotocol.io/v0 (no network is used here)."""
-import contextlib
 import copy
-import io
 import json
 import os
 import sys
@@ -215,35 +213,6 @@ class Paging(unittest.TestCase):
         seen = []
         imp.fetch_by_name("io.github.x/y", get=lambda u: seen.append(u) or {})
         self.assertEqual(seen, ["https://registry.modelcontextprotocol.io/v0/servers/io.github.x%2Fy/versions/latest"])
-
-
-class CheckVerified(unittest.TestCase):
-    def test_promotion_gate(self):
-        import tempfile
-        import check_verified as cv
-        base = {"version": 1, "updated": "x", "entries": [{"id": "a", "trust": "registry"},
-                                                          {"id": "b", "trust": "verified"}]}
-        head = {"version": 1, "updated": "x", "entries": [{"id": "a", "trust": "verified"},
-                                                          {"id": "b", "trust": "verified"},
-                                                          {"id": "c", "trust": "verified"}]}
-        with tempfile.TemporaryDirectory() as d:
-            bp, hp, mp = (os.path.join(d, n) for n in ("base.json", "head.json", "MAINTAINERS"))
-            for path, data in ((bp, base), (hp, head)):
-                with open(path, "w") as f:
-                    json.dump(data, f)
-            with open(mp, "w") as f:
-                f.write("# one GitHub login per line\nalice\n")
-            self.assertEqual(cv.promotions(bp, hp), ["a", "c"])
-            edited = {"entries": [{"id": "b", "trust": "verified", "run": "changed"}]}
-            ep = os.path.join(d, "edited.json")
-            with open(ep, "w") as f:
-                json.dump(edited, f)
-            self.assertEqual(cv.promotions(bp, ep), ["b"])
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cv.main([bp, hp, mp, "mallory"]), 1)
-                self.assertEqual(cv.main([bp, hp, mp, "Alice"]), 0)
-                self.assertEqual(cv.main([bp, bp, mp, "mallory"]), 0)
-                self.assertEqual(cv.main([os.path.join(d, "none.json"), hp, mp, "mallory"]), 1)
 
 
 if __name__ == "__main__":

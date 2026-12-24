@@ -20,9 +20,17 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 RFC3339_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 REGISTRY_NAME_RE = re.compile(r"^[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$")
 TAG_RE = re.compile(r"^[a-z0-9][a-z0-9.+-]*$")
-NPM_NAME_RE = re.compile(r"^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$")
-NPM_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$")
-PYPI_NAME_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")
+# Exact-match patterns (always used with fullmatch). Shared with schema/entry.schema.json.
+NPX_SPEC_RE = re.compile(
+    r"^(@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~][a-z0-9._~-]*"
+    r"@[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$")
+UVX_SPEC_RE = re.compile(
+    r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?"
+    r"==[0-9]+(\.[0-9]+)*((a|b|rc)[0-9]+)?(\.post[0-9]+)?(\.dev[0-9]+)?$")
+DOCKER_IMAGE_RE = re.compile(
+    r"^[a-z0-9]+([._-][a-z0-9]+)*(:[0-9]+)?(/[a-z0-9]+([._-][a-z0-9]+)*)*"
+    r"(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127}|@sha256:[0-9a-f]{64})$")
+DOCKER_PREFIX = ["run", "-i", "--rm"]
 TRUST_LEVELS = ("verified", "registry", "community")
 TRANSPORTS = ("stdio", "http")
 COMMANDS = ("npx", "uvx", "docker")
@@ -63,7 +71,7 @@ def is_pinned_version(v):
     """An exact version: starts with a digit, no ranges, no wildcards, not 'latest'."""
     if not isinstance(v, str) or not v or v.lower() == "latest":
         return False
-    if not re.match(r"^[0-9][0-9A-Za-z.+-]*$", v):
+    if not re.fullmatch(r"[0-9][0-9A-Za-z.+-]*", v):
         return False
     return not any(part in ("x", "X", "*") for part in v.split("."))
 
@@ -77,57 +85,50 @@ def split_npm_spec(spec):
 
 
 def split_pypi_spec(spec):
-    """'pkg==1.2.3' or 'pkg@1.2.3' -> ('pkg', '1.2.3')."""
-    if "==" in spec:
-        name, _, ver = spec.partition("==")
-        return name, ver
-    if "@" in spec:
-        name, _, ver = spec.partition("@")
-        return name, ver
-    return spec, None
+    """'pkg==1.2.3' -> ('pkg', '1.2.3')."""
+    name, sep, ver = spec.partition("==")
+    return (name, ver) if sep else (spec, None)
 
 
 def docker_image_ok(ref):
-    """Image needs an explicit non-latest tag or a sha256 digest."""
-    if "@" in ref:
-        name, _, digest = ref.partition("@")
-        return bool(name) and re.match(r"^sha256:[a-f0-9]{64}$", digest) is not None
-    last = ref.rsplit("/", 1)[-1]
-    if ":" not in last:
-        return False
-    tag = last.rsplit(":", 1)[1]
-    return bool(tag) and tag != "latest" and re.match(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$", tag) is not None
+    """Image must fully match DOCKER_IMAGE_RE (explicit tag or digest) and not be :latest."""
+    return (isinstance(ref, str) and DOCKER_IMAGE_RE.fullmatch(ref) is not None
+            and not ref.endswith(":latest"))
 
 
-def _docker_errors(args):
+def _docker_errors(args, env_names):
+    """Allowlist: run -i --rm, then ("-e", NAME) pairs, then exactly one image as the last arg."""
+    if args[:3] != DOCKER_PREFIX:
+        return ['docker args must start with "run", "-i", "--rm"']
+    rest = args[3:]
+    if not rest:
+        return ["docker args must end with an image reference"]
     errs = []
-    if args[:3] != ["run", "-i", "--rm"]:
-        errs.append('docker args must start with "run", "-i", "--rm"')
-    if len(args) < 4 or args[-1].startswith("-"):
-        errs.append("docker args must end with an image reference")
-    elif not docker_image_ok(args[-1]):
-        errs.append(f'docker image "{args[-1]}" must have an explicit non-latest tag or a digest')
-    for i, a in enumerate(args):
-        nxt = args[i + 1] if i + 1 < len(args) else ""
-        if a == "--privileged" or a.startswith("--privileged="):
-            errs.append("docker --privileged is not allowed")
-        if a in ("--network", "--net") and nxt == "host" or a in ("--network=host", "--net=host"):
-            errs.append("docker host networking is not allowed")
-        vol = None
-        if a in ("-v", "--volume"):
-            vol = nxt
-        elif a.startswith("--volume="):
-            vol = a.split("=", 1)[1]
-        elif a.startswith("-v") and len(a) > 2:
-            vol = a[2:]
-        if vol is not None and (vol == "/" or vol.startswith("/:")):
-            errs.append('docker bind mount of "/" is not allowed')
-        if a == "--mount" and re.search(r"(^|,)(source|src)=/(,|$)", nxt):
-            errs.append('docker bind mount of "/" is not allowed')
+    image, opts = rest[-1], rest[:-1]
+    if not docker_image_ok(image):
+        errs.append(f'docker image "{image}" must be a lowercase image reference with an explicit '
+                    'non-latest tag or a sha256 digest, and must be the last arg')
+    i = 0
+    while i < len(opts):
+        flag = opts[i]
+        if flag != "-e":
+            errs.append(f'docker option {flag!r} is not allowed (only "-e NAME" pairs before the image)')
+            i += 1
+            continue
+        if i + 1 >= len(opts):
+            errs.append('docker "-e" must be followed by an env name')
+            break
+        name = opts[i + 1]
+        if not ENV_NAME_RE.fullmatch(name):
+            errs.append(f'docker "-e {name}": name must match {ENV_NAME_RE.pattern} (no values)')
+        elif env_names is not None and name not in env_names:
+            errs.append(f'docker "-e {name}": {name} is not declared in env')
+        i += 2
     return errs
 
 
-def run_errors(run):
+def run_errors(run, env_names=None):
+    """Problems with a run object. env_names: names declared in the entry's env list."""
     if not isinstance(run, dict):
         return ["run must be an object"]
     errs = []
@@ -145,24 +146,15 @@ def run_errors(run):
             errs.append(f"run arg {a!r} contains shell metacharacters {bad}")
     if cmd == "npx":
         if len(args) < 2 or args[0] != "-y":
-            errs.append('npx args must start with "-y", "<package>@<version>"')
-        else:
-            name, ver = split_npm_spec(args[1])
-            if not NPM_NAME_RE.match(name):
-                errs.append(f'npx package name in "{args[1]}" is not a valid npm package name')
-            if not (is_pinned_version(ver) and NPM_VERSION_RE.match(ver)):
-                errs.append(f'npx package "{args[1]}" must be pinned to an exact x.y.z version')
+            errs.append('npx args must start with "-y", "<package>@<x.y.z>"')
+        elif not NPX_SPEC_RE.fullmatch(args[1]):
+            errs.append(f'npx args[1] "{args[1]}" must be "<npm package>@<exact x.y.z version>"')
     elif cmd == "uvx":
-        if not args:
-            errs.append('uvx args[0] must be "<package>==<version>"')
-        else:
-            name, ver = split_pypi_spec(args[0])
-            if not PYPI_NAME_RE.match(name):
-                errs.append(f'uvx package name in "{args[0]}" is not a valid PyPI package name')
-            if not is_pinned_version(ver):
-                errs.append(f'uvx package "{args[0]}" must be pinned to an exact version')
+        if not args or not UVX_SPEC_RE.fullmatch(args[0]):
+            got = args[0] if args else ""
+            errs.append(f'uvx args[0] "{got}" must be "<pypi package>==<exact version>"')
     elif cmd == "docker":
-        errs.extend(_docker_errors(args))
+        errs.extend(_docker_errors(args, env_names))
     return errs
 
 
@@ -225,7 +217,10 @@ def entry_errors(e):
         if "run" not in e:
             errs.append('transport "stdio" requires run')
         else:
-            errs.extend(run_errors(e["run"]))
+            env_names = None
+            if isinstance(e.get("env"), list):
+                env_names = {v.get("name") for v in e["env"] if isinstance(v, dict)}
+            errs.extend(run_errors(e["run"], env_names if env_names is not None else set()))
         if "url" in e:
             errs.append('url is not allowed when transport is "stdio"')
     if transport == "http":
@@ -308,9 +303,26 @@ def catalog_errors(catalog, raw_text=None):
             ids.append(e["id"])
     if ids != sorted(ids):
         errs.append("entries must be sorted by id")
-    if raw_text is not None and raw_text != dump_catalog(catalog):
-        errs.append("formatting: file must equal json.dumps(catalog, indent=2) plus a trailing newline")
+    if raw_text is not None:
+        fmt = format_error(raw_text, dump_catalog(catalog))
+        if fmt:
+            errs.append(fmt)
     return errs
+
+
+def format_error(raw, expected):
+    """None when raw equals the canonical text, else a message naming the first differing line."""
+    if raw == expected:
+        return None
+    got_lines, want_lines = raw.split("\n"), expected.split("\n")
+    for n, (g, w) in enumerate(zip(got_lines, want_lines), start=1):
+        if g != w:
+            return (f"formatting: line {n} differs from json.dumps(catalog, indent=2) + newline: "
+                    f"got {g!r}, expected {w!r}")
+    n = min(len(got_lines), len(want_lines)) + 1
+    if not raw.endswith("\n"):
+        return "formatting: file must end with exactly one trailing newline"
+    return f"formatting: line {n}: file has extra or missing lines (expected {len(want_lines) - 1} lines)"
 
 
 # ---- --online ----

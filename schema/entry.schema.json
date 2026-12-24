@@ -2,70 +2,314 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/dotech/taikuri-coder-mcp-bank/main/schema/entry.schema.json",
   "title": "taikuri-coder MCP bank entry",
-  "description": "One MCP server in catalog.json. Some rules (exact pinned versions per command, docker flag bans, image tags, unique and sorted ids, file formatting) are only fully enforced by tools/validate.py.",
+  "description": "One MCP server in catalog.json. JSON Schema cannot express every rule; tools/validate.py is the reference: docker '-e' pairs must be in order with names declared in env and the image last, ids are unique and sorted, and the file formatting is checked there.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "title", "summary", "trust", "transport", "source", "added"],
+  "required": [
+    "id",
+    "title",
+    "summary",
+    "trust",
+    "transport",
+    "source",
+    "added"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"},
-    "title": {"type": "string", "minLength": 1, "maxLength": 80},
-    "summary": {"type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[^\\r\\n]*$"},
-    "trust": {"enum": ["verified", "registry", "community"]},
-    "verified_by": {"type": "string", "minLength": 1},
-    "verified_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
-    "reviewed": {"type": "string", "minLength": 1},
-    "registry_name": {"type": "string", "pattern": "^[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$"},
-    "transport": {"enum": ["stdio", "http"]},
-    "run": {"$ref": "#/$defs/run"},
-    "url": {"type": "string", "pattern": "^https://[^\\s]+$"},
-    "env": {"type": "array", "items": {"$ref": "#/$defs/env"}},
-    "capabilities": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]*$", "maxLength": 32}},
-    "tags": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]*$"}},
-    "source": {"type": "string", "pattern": "^https://[^\\s]+$"},
-    "added": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "trust": {
+      "enum": [
+        "verified",
+        "registry",
+        "community"
+      ]
+    },
+    "verified_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verified_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "reviewed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "registry_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$"
+    },
+    "transport": {
+      "enum": [
+        "stdio",
+        "http"
+      ]
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$"
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/env"
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9.+-]*$",
+        "maxLength": 32
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9.+-]*$"
+      }
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$"
+    },
+    "added": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
   },
   "allOf": [
     {
-      "if": {"properties": {"trust": {"const": "verified"}}, "required": ["trust"]},
-      "then": {"required": ["verified_by", "verified_at", "reviewed"]},
-      "else": {"not": {"anyOf": [{"required": ["verified_by"]}, {"required": ["verified_at"]}, {"required": ["reviewed"]}]}}
+      "if": {
+        "properties": {
+          "trust": {
+            "const": "verified"
+          }
+        },
+        "required": [
+          "trust"
+        ]
+      },
+      "then": {
+        "required": [
+          "verified_by",
+          "verified_at",
+          "reviewed"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "verified_by"
+              ]
+            },
+            {
+              "required": [
+                "verified_at"
+              ]
+            },
+            {
+              "required": [
+                "reviewed"
+              ]
+            }
+          ]
+        }
+      }
     },
     {
-      "if": {"properties": {"transport": {"const": "stdio"}}, "required": ["transport"]},
-      "then": {"required": ["run"], "not": {"required": ["url"]}}
+      "if": {
+        "properties": {
+          "transport": {
+            "const": "stdio"
+          }
+        },
+        "required": [
+          "transport"
+        ]
+      },
+      "then": {
+        "required": [
+          "run"
+        ],
+        "not": {
+          "required": [
+            "url"
+          ]
+        }
+      }
     },
     {
-      "if": {"properties": {"transport": {"const": "http"}}, "required": ["transport"]},
-      "then": {"required": ["url"], "not": {"required": ["run"]}}
+      "if": {
+        "properties": {
+          "transport": {
+            "const": "http"
+          }
+        },
+        "required": [
+          "transport"
+        ]
+      },
+      "then": {
+        "required": [
+          "url"
+        ],
+        "not": {
+          "required": [
+            "run"
+          ]
+        }
+      }
     }
   ],
   "$defs": {
-    "arg": {"type": "string", "pattern": "^[^;&|`$()<>\\n]*$"},
+    "arg": {
+      "type": "string",
+      "pattern": "^[^;&|`$()<>\\n]*$"
+    },
     "run": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["command", "args"],
+      "required": [
+        "command",
+        "args"
+      ],
       "properties": {
-        "command": {"enum": ["npx", "uvx", "docker"]},
-        "args": {"type": "array", "items": {"$ref": "#/$defs/arg"}}
+        "command": {
+          "enum": [
+            "npx",
+            "uvx",
+            "docker"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/arg"
+          }
+        }
       },
       "allOf": [
         {
-          "if": {"properties": {"command": {"const": "npx"}}},
-          "then": {"properties": {"args": {"minItems": 2, "prefixItems": [{"const": "-y"}, {"pattern": "^(@[^@/]+/)?[^@/]+@[0-9][0-9A-Za-z.+-]*$"}]}}}
+          "if": {
+            "properties": {
+              "command": {
+                "const": "npx"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "then": {
+            "properties": {
+              "args": {
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "const": "-y"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~][a-z0-9._~-]*@[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+                  }
+                ]
+              }
+            }
+          }
         },
         {
-          "if": {"properties": {"command": {"const": "uvx"}}},
-          "then": {"properties": {"args": {"minItems": 1, "prefixItems": [{"pattern": "^[A-Za-z0-9._-]+(==|@)[0-9][0-9A-Za-z.+-]*$"}]}}}
+          "if": {
+            "properties": {
+              "command": {
+                "const": "uvx"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "then": {
+            "properties": {
+              "args": {
+                "minItems": 1,
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?==[0-9]+(\\.[0-9]+)*((a|b|rc)[0-9]+)?(\\.post[0-9]+)?(\\.dev[0-9]+)?$"
+                  }
+                ]
+              }
+            }
+          }
         },
         {
-          "if": {"properties": {"command": {"const": "docker"}}},
+          "if": {
+            "properties": {
+              "command": {
+                "const": "docker"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
           "then": {
             "properties": {
               "args": {
                 "minItems": 4,
-                "prefixItems": [{"const": "run"}, {"const": "-i"}, {"const": "--rm"}],
-                "not": {"contains": {"enum": ["--privileged", "--network=host", "--net=host"]}}
+                "prefixItems": [
+                  {
+                    "const": "run"
+                  },
+                  {
+                    "const": "-i"
+                  },
+                  {
+                    "const": "--rm"
+                  }
+                ],
+                "items": {
+                  "anyOf": [
+                    {
+                      "const": "-e"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*(:[0-9]+)?(/[a-z0-9]+([._-][a-z0-9]+)*)*(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127}|@sha256:[0-9a-f]{64})$"
+                    }
+                  ]
+                },
+                "not": {
+                  "contains": {
+                    "type": "string",
+                    "pattern": ":latest$"
+                  }
+                }
               }
             }
           }
@@ -75,12 +319,26 @@
     "env": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "required", "secret", "description"],
+      "required": [
+        "name",
+        "required",
+        "secret",
+        "description"
+      ],
       "properties": {
-        "name": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
-        "required": {"type": "boolean"},
-        "secret": {"type": "boolean"},
-        "description": {"type": "string"}
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "secret": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        }
       }
     }
   }

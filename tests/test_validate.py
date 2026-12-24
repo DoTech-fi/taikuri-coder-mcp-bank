@@ -47,9 +47,11 @@ class EntryRules(unittest.TestCase):
     def test_good_entries(self):
         self.assertOk(entry())
         self.assertOk(entry(run=run("uvx", "mcp-server-git==2026.12.18")))
-        self.assertOk(entry(run=run("uvx", "mcp-server-git@1.0.0", "--flag")))
+        self.assertOk(entry(run=run("uvx", "mcp-server-git==1.0.0rc1.post2.dev3", "--flag", "free text")))
+        self.assertOk(entry(run=run("npx", "-y", "@scope/pkg@1.2.3", "--port", "8080", "any=text")))
         self.assertOk(entry(run=run("docker", "run", "-i", "--rm", "-e", "API_KEY", "ghcr.io/a/b:1.0.0")))
         self.assertOk(entry(run=run("docker", "run", "-i", "--rm", "localhost:5000/a/b@sha256:" + "a" * 64)))
+        self.assertOk(entry(env=None, run=run("docker", "run", "-i", "--rm", "img:1")))
         self.assertOk(entry(transport="http", run=None, url="https://mcp.example.com/mcp"))
         self.assertOk(entry(env=None, capabilities=None, tags=None))
         self.assertOk(entry(trust="registry", registry_name="io.github.x/y"))
@@ -90,36 +92,54 @@ class EntryRules(unittest.TestCase):
         self.assertBad(entry(run=run("bash", "-c", "x")), "run.command must be one of")
         self.assertBad(entry(run={"command": "npx", "args": ["-y", "a@1.0.0"], "shell": True}), "unknown fields")
 
-    def test_npx_pinning(self):
-        for spec in ("pkg", "pkg@latest", "pkg@^1.0.0", "pkg@~1.0.0", "pkg@*", "pkg@>1", "@s/pkg", "pkg@1.x",
-                     "pkg@1", "pkg@1.2", "pkg@1.2.3.4x^"):
-            self.assertBad(entry(run=run("npx", "-y", spec)), "pinned")
+    def test_npx_spec(self):
+        bad_specs = (
+            "pkg", "pkg@latest", "pkg@^1.0.0", "pkg@~1.0.0", "pkg@*", "pkg@>1", "@s/pkg", "pkg@1.x",
+            "pkg@1", "pkg@1.2", "pkg@1.2.3.4", "--package=evil@1.0.0", "-pkg@1.0.0", "github:evil/repo@1.0.0",
+            "https://host/x.tgz#@1.0.0", "git+https://h/x@1.0.0", "../local@1.0.0", "UPPER@1.0.0",
+            "pkg@1.0.0 ", "pkg@1.0.0\n",
+        )
+        for spec in bad_specs:
+            self.assertBad(entry(run=run("npx", "-y", spec)), "npx args[1]")
+        self.assertBad(entry(run=run("npx", "-y", "--yes", "pkg@1.0.0")), "npx args[1]")  # -y then an option
         self.assertBad(entry(run=run("npx", "pkg@1.0.0")), 'must start with "-y"')
-        for spec in ("https://host/x.tgz#@1.0.0", "github:user/repo@1.0.0", "../local@1.0.0", "UPPER@1.0.0"):
-            self.assertBad(entry(run=run("npx", "-y", spec)), "not a valid npm package name")
+        self.assertBad(entry(run=run("npx", "-y")), 'must start with "-y"')
         self.assertOk(entry(run=run("npx", "-y", "pkg@2026.12.18")))
-        self.assertOk(entry(run=run("npx", "-y", "pkg@1.0.0-beta.1")))
+        self.assertOk(entry(run=run("npx", "-y", "pkg@1.0.0-beta.1+build.5")))
 
-    def test_uvx_pinning(self):
-        for spec in ("pkg", "pkg==latest", "pkg>=1.0", "pkg==1.*"):
-            self.assertBad(entry(run=run("uvx", spec)), "pinned")
-        for spec in ("git+https://x/y==1.0", "./local==1.0", "pkg[extra]==1.0"):
-            self.assertBad(entry(run=run("uvx", spec)), "not a valid PyPI package name")
+    def test_uvx_spec(self):
+        bad_specs = (
+            "pkg", "pkg==latest", "pkg>=1.0", "pkg==1.*", "pkg@1.0.0", "--from=evil==1.0", "-pkg==1.0",
+            "git+https://x/y==1.0", "./local==1.0", "pkg[extra]==1.0", "pkg==1.0-beta", "pkg==v1.0",
+        )
+        for spec in bad_specs:
+            self.assertBad(entry(run=run("uvx", spec)), "uvx args[0]")
+        self.assertBad(entry(run=run("uvx")), "uvx args[0]")
+        self.assertBad(entry(run=run("uvx", "--from", "evil", "pkg==1.0")), "uvx args[0]")
 
-    def test_docker(self):
+    def test_docker_allowlist(self):
         d = ["run", "-i", "--rm"]
-        self.assertBad(entry(run=run("docker", "-i", "--rm", "run", "img:1")), "must start with")
-        self.assertBad(entry(run=run("docker", *d, "img")), "explicit non-latest tag")
-        self.assertBad(entry(run=run("docker", *d, "img:latest")), "explicit non-latest tag")
-        self.assertBad(entry(run=run("docker", *d, "localhost:5000/img")), "explicit non-latest tag")
-        self.assertBad(entry(run=run("docker", *d, "--privileged", "img:1")), "privileged")
-        self.assertBad(entry(run=run("docker", *d, "--network", "host", "img:1")), "host networking")
-        self.assertBad(entry(run=run("docker", *d, "--net=host", "img:1")), "host networking")
-        self.assertBad(entry(run=run("docker", *d, "-v", "/:/host", "img:1")), 'bind mount of "/"')
-        self.assertBad(entry(run=run("docker", *d, "--volume=/:/h", "img:1")), 'bind mount of "/"')
-        self.assertBad(entry(run=run("docker", *d, "--mount", "type=bind,source=/,target=/h", "img:1")),
-                       'bind mount of "/"')
-        self.assertOk(entry(run=run("docker", *d, "-v", "/data:/data", "img:1")))
+        img = "ghcr.io/a/b:1.0.0"
+        not_allowed = "is not allowed"
+        bypasses = (
+            ["-v", "/:/host"], ["--volume=/:/h"], ["--mount", "type=bind,src=/,dst=/h"],
+            ["--net", "host"], ["--network=host"], ["--privileged"], ["--cap-add", "SYS_ADMIN"],
+            ["--device", "/dev/sda"], ["--pid", "host"], ["--user", "root"], ["-it"], ["--entrypoint", "sh"],
+        )
+        for extra in bypasses:
+            self.assertBad(entry(run=run("docker", *d, *extra, img)), not_allowed)
+        self.assertBad(entry(run=run("docker", *d, "-e", "lower", img)), "name must match")
+        self.assertBad(entry(run=run("docker", *d, "-e", "API_KEY=secret", img)), "name must match")
+        self.assertBad(entry(run=run("docker", *d, "-e", "UNDECLARED", img)), "not declared in env")
+        self.assertBad(entry(env=None, run=run("docker", *d, "-e", "API_KEY", img)), "not declared in env")
+        self.assertBad(entry(run=run("docker", *d, img, "--help")), "must be the last arg")
+        self.assertBad(entry(run=run("docker", *d, img, "other:1")), not_allowed)
+        self.assertBad(entry(run=run("docker", *d, "-e")), "image")
+        self.assertBad(entry(run=run("docker", "-i", "--rm", "run", img)), "must start with")
+        self.assertBad(entry(run=run("docker", *d)), "must end with an image")
+        for ref in ("img", "img:latest", "a/b:latest", "localhost:5000/img", "Upper/img:1", "img@sha256:abc",
+                    "-img:1", "img:-x"):
+            self.assertBad(entry(run=run("docker", *d, ref)), "explicit")
 
     def test_metachars(self):
         for ch in ";&|`$()<>\n":
@@ -148,7 +168,12 @@ class CatalogRules(unittest.TestCase):
         c = self.cat([entry(id="aa"), entry(id="bb")])
         self.assertEqual(validate.catalog_errors(c, validate.dump_catalog(c)), [])
         compact = json.dumps(c)
-        self.assertTrue(any("formatting" in m for m in validate.catalog_errors(c, compact)))
+        self.assertTrue(any("formatting: line 1" in m for m in validate.catalog_errors(c, compact)))
+        wrong_indent = validate.dump_catalog(c).replace('\n  "updated"', '\n    "updated"')
+        self.assertTrue(any("formatting: line 3 " in m for m in validate.catalog_errors(c, wrong_indent)))
+        unicode_raw = validate.dump_catalog(c).replace("Example", "Exämple")
+        c2 = json.loads(unicode_raw)
+        self.assertTrue(any("formatting" in m for m in validate.catalog_errors(c2, unicode_raw)))
         no_newline = validate.dump_catalog(c).rstrip("\n")
         self.assertTrue(any("formatting" in m for m in validate.catalog_errors(c, no_newline)))
 
@@ -234,6 +259,12 @@ class SchemaConsistency(unittest.TestCase):
         self.assertEqual(tuple(verified["then"]["required"]), validate.VERIFIED_FIELDS)
         for ch in ";&|`$()<>":
             self.assertIn(ch, defs["arg"]["pattern"])
+        npx, uvx, docker = (r["then"]["properties"]["args"] for r in defs["run"]["allOf"])
+        self.assertEqual(npx["prefixItems"][1]["pattern"], validate.NPX_SPEC_RE.pattern)
+        self.assertEqual(uvx["prefixItems"][0]["pattern"], validate.UVX_SPEC_RE.pattern)
+        self.assertEqual([x["const"] for x in docker["prefixItems"]], validate.DOCKER_PREFIX)
+        self.assertEqual([x.get("const") or x.get("pattern") for x in docker["items"]["anyOf"]],
+                         ["-e", validate.ENV_NAME_RE.pattern, validate.DOCKER_IMAGE_RE.pattern])
 
     def test_catalog_schema(self):
         self.assertEqual(self.catalog["properties"]["entries"]["items"]["$ref"], "entry.schema.json")

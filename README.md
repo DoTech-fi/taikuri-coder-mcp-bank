@@ -39,12 +39,21 @@ Its shape:
 
 - `version` is always `1`. Clients should refuse any other value.
 - Entries are sorted by `id`. Ids are unique and stay the same over time.
+- **Formatting:** the file is exactly Python's `json.dumps(catalog, indent=2)` followed by one `"\n"`.
+  Non-ASCII is escaped as `\uXXXX`, `& < >` are written as they are, and the separators are `", "` and
+  `": "`. Any tool that writes the file, including the taikuri-coder client, must produce these exact
+  bytes. `validate.py` reports the first line that differs.
 - `transport` is `stdio` (start `run.command` with `run.args`) or `http` (connect to `url`).
-- `run.command` is always one of `npx`, `uvx` or `docker`. Versions and image tags are always pinned.
+- `run.command` is always one of `npx`, `uvx` or `docker`, in exactly one shape each:
+  - `npx -y <name>@<x.y.z> [program args]`
+  - `uvx <name>==<version> [program args]`
+  - `docker run -i --rm [-e NAME]... <image>:<tag|@sha256:digest>`, where only declared `-e NAME`
+    pairs are allowed and the image comes last
+
+  The exact patterns are in the schema and in `tools/validate.py`. See CONTRIBUTING.md.
 - `env` lists what the user must provide: `name`, `required`, `secret`, `description`.
-  Docker entries made by the importer pass every env name through as `-e NAME` before the image, so
-  the value comes from the environment of the process that starts docker. The validator does not
-  enforce this for hand-written entries.
+  Docker entries pass env names through as `-e NAME` before the image, so the value comes from the
+  environment of the process that starts docker. Every `-e NAME` must be declared in `env`.
 - `capabilities` says what the server can touch (`browser`, `filesystem`, `network`, ...). It may be empty.
   An empty list means "not yet curated". It does not mean "touches nothing".
 
@@ -106,18 +115,22 @@ The importer only writes `registry` entries. It never changes `verified` or `com
   `added` never change. Hand-curated `capabilities` and `tags` are kept.
 - **Contract gaps:**
   - The contract has no field for HTTP headers, so remotes that need them are skipped.
-  - Docker args cannot follow the image, so a server that needs container args cannot be expressed.
+  - Docker args cannot follow the image, and only `-e NAME` options are allowed, so a server that needs
+    container args, ports or volumes cannot be expressed.
   - Arguments that need user input (for example, the filesystem server's allowed directory) are not
     added to `run.args`. The importer prints a note, and the client must ask the user and append them.
   - Docker runtime arguments other than `-e NAME={value}` (for example, `-p`) are dropped.
+  - Pypi versions that are not plain PEP 440 releases are skipped.
 
 ## How verification works
 
-Only maintainers listed in [`.github/MAINTAINERS`](.github/MAINTAINERS) can set `trust: "verified"`.
-A CI job reads that file and the old catalog from the base branch. It fails a pull request whose
-author is not listed there when the PR makes an entry `verified` (a promotion or a new entry) or
-changes an entry that is already `verified`. The
-review steps are in [CONTRIBUTING.md](CONTRIBUTING.md#promoting-an-entry-to-verified).
+Only maintainers listed in [`.github/MAINTAINERS`](.github/MAINTAINERS) can add, change or remove a
+`verified` entry. The `verified-gate` workflow runs on `pull_request_target`, using the scripts and the
+maintainer list from the base branch. It reads the PR's `catalog.json` only as data and never runs PR
+code. `.github/CODEOWNERS` asks for maintainer review of `/.github/`, `/tools/`, `/schema/` and
+`/catalog.json`. Both protections only bind once branch protection requires them; see
+[CONTRIBUTING.md](CONTRIBUTING.md#branch-protection-repository-settings). The review steps are in
+[CONTRIBUTING.md](CONTRIBUTING.md#promoting-an-entry-to-verified).
 
 ## License
 

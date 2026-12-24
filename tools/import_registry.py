@@ -157,7 +157,7 @@ def map_package(pkg, notes):
         raise Skip(f"unknown package type {rtype!r}")
     if rtype != "oci" and pkg.get("runtimeArguments"):
         notes.append(f"{rtype} runtimeArguments were ignored")
-    errs = validate.run_errors(run)
+    errs = validate.run_errors(run, {v["name"] for v in env})
     if errs:
         raise Skip(f"{rtype} package {ident}: " + "; ".join(errs))
     return run, env
