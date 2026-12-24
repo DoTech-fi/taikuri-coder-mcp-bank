@@ -24,6 +24,14 @@ for f in ("verified_by", "verified_at", "reviewed"):
     del COMMUNITY[f]
 
 
+HEAD = "h" * 40
+OLD = "o" * 40
+
+
+def review(login, state="APPROVED", commit=HEAD):
+    return {"user": {"login": login}, "state": state, "commit_id": commit}
+
+
 class Gate(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -46,9 +54,12 @@ class Gate(unittest.TestCase):
     def head(self, entries):
         return self.catalog("head.json", entries)
 
-    def run_gate(self, head, author="mallory", base=None):
+    def run_gate(self, head, approvals=(), base=None, author="mallory", head_sha=HEAD):
+        reviews = self.write("reviews.json", json.dumps([review(*a) for a in approvals]))
+        args = [base or self.base, head, self.maint, "--reviews", reviews,
+                "--head-sha", head_sha, "--author", author]
         with contextlib.redirect_stdout(io.StringIO()):
-            return cv.main([base or self.base, head, self.maint, author])
+            return cv.main(args)
 
     def changed(self, **fields):
         e = copy.deepcopy(VERIFIED)
@@ -67,7 +78,7 @@ class Gate(unittest.TestCase):
         h = self.changed(run={"command": "npx", "args": ["-y", "pkg@6.6.6"]})
         self.assertEqual(cv.gated_ids(self.base, h), ["v"])
         self.assertEqual(self.run_gate(h), 1)
-        self.assertEqual(self.run_gate(h, "Alice"), 0)
+        self.assertEqual(self.run_gate(h, [("Alice",)]), 0)
 
     def test_changed_url(self):
         h = self.head([COMMUNITY, VERIFIED, dict(HTTP_VERIFIED, url="https://evil.example/mcp")])
@@ -93,22 +104,53 @@ class Gate(unittest.TestCase):
         h = self.head([COMMUNITY, HTTP_VERIFIED])
         self.assertEqual(cv.gated_ids(self.base, h), ["v"])
         self.assertEqual(self.run_gate(h), 1)
-        self.assertEqual(self.run_gate(h, "alice"), 0)
+        self.assertEqual(self.run_gate(h, [("alice",)]), 0)
 
     def test_duplicate_ids_fail_even_for_maintainers(self):
         h = self.head([COMMUNITY, COMMUNITY, VERIFIED, HTTP_VERIFIED])
-        self.assertEqual(self.run_gate(h, "alice"), 1)
+        self.assertEqual(self.run_gate(h, [("alice",)]), 1)
         dup_base = self.catalog("dupbase.json", [VERIFIED, VERIFIED])
-        self.assertEqual(self.run_gate(self.base, "alice", base=dup_base), 1)
+        self.assertEqual(self.run_gate(self.base, [("alice",)], base=dup_base), 1)
 
     def test_missing_base_counts_as_empty_missing_head_fails(self):
         none = os.path.join(self.d, "none.json")
         self.assertEqual(cv.gated_ids(none, self.base), ["v", "w"])
-        self.assertEqual(self.run_gate(none), 1)
+        self.assertEqual(self.run_gate(none, [("alice",)]), 1)
 
     def test_empty_maintainers_file(self):
         self.maint = self.write("MAINTAINERS", "# placeholder only\n")
-        self.assertEqual(self.run_gate(self.changed(summary="x"), "alice"), 1)
+        self.assertEqual(self.run_gate(self.changed(summary="x"), [("alice",)]), 1)
+
+    # ---- review rules ----
+    def test_no_gated_ids_needs_no_review(self):
+        self.assertEqual(self.run_gate(self.base, []), 0)
+
+    def test_approval_on_head_sha_passes(self):
+        self.assertEqual(self.run_gate(self.changed(summary="x"), [("alice",)]), 0)
+
+    def test_approval_on_older_sha_fails(self):
+        self.assertEqual(self.run_gate(self.changed(summary="x"), [("alice", "APPROVED", OLD)]), 1)
+
+    def test_approval_by_author_fails(self):
+        self.assertEqual(self.run_gate(self.changed(summary="x"), [("alice",)], author="alice"), 1)
+
+    def test_approval_by_non_maintainer_fails(self):
+        self.assertEqual(self.run_gate(self.changed(summary="x"), [("bob",)]), 1)
+
+    def test_changes_requested_after_approval_fails(self):
+        h = self.changed(summary="x")
+        self.assertEqual(self.run_gate(h, [("alice",), ("alice", "CHANGES_REQUESTED")]), 1)
+        # a later plain comment does not cancel an approval
+        self.assertEqual(self.run_gate(h, [("alice",), ("alice", "COMMENTED")]), 0)
+
+    def test_dismissed_approval_fails(self):
+        self.assertEqual(self.run_gate(self.changed(summary="x"), [("alice", "DISMISSED")]), 1)
+
+    def test_reviews_as_json_lines_and_pages(self):
+        lines = self.write("r.jsonl", json.dumps(review("bob")) + "\n" + json.dumps(review("alice")) + "\n")
+        self.assertEqual([r["user"]["login"] for r in cv.load_reviews(lines)], ["bob", "alice"])
+        pages = self.write("p.json", json.dumps([[review("bob")], [review("alice")]]))
+        self.assertEqual(len(cv.load_reviews(pages)), 2)
 
 
 if __name__ == "__main__":

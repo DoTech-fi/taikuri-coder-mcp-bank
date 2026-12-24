@@ -42,29 +42,47 @@ You need only Python 3. There are no dependencies.
 | `python3 tools/validate.py catalog.json` checks every contract rule: fields, exact `run` shapes, shell metacharacters, https only, docker allowlist, unique and sorted ids, verified fields, formatting (it names the first line that differs) | yes |
 | `python3 tools/validate.py catalog.json --online` checks that each npm and pypi version exists. A 404 is an error, network trouble is a warning, and docker is skipped. | no (`continue-on-error`) |
 
-`.github/workflows/verified-gate.yml` runs on `pull_request_target`, so it always uses the base branch's
-workflow, scripts and `MAINTAINERS`, with read-only permissions. It reads the PR's `catalog.json` only as
-data (`git show`) and never runs code from the PR. It runs the base `tools/validate.py` on the PR catalog,
-then the base `tools/check_verified.py`. The gate fails, unless the PR author is listed in the base
-`.github/MAINTAINERS`, when any of these happens:
+`.github/workflows/verified-gate.yml` runs on `pull_request_target`, and again on `pull_request_review`
+(submitted, dismissed or edited), so it re-runs when an approval arrives or is dismissed. It has
+read-only permissions and never runs code from the PR:
 
-- an entry that is `verified` in the PR differs in any field from the base entry (a promotion, a new
-  verified entry or any edit to one);
-- an entry that is `verified` on the base branch is changed, demoted or removed.
+1. It fetches the **current tip** of the base branch inside the job, and takes `tools/` and
+   `.github/MAINTAINERS` from that tip. If a trusted file is missing there, it fails closed.
+2. It fetches the PR head and checks that it is the head SHA from the event.
+3. It merges the head into the tip with `git merge-tree` and reads `catalog.json` from the merge
+   result only as data. A merge conflict fails the job.
+4. It runs the tip's `tools/validate.py` on the merged catalog.
+5. It fetches the PR reviews through the GitHub API (as data) and runs the tip's
+   `tools/check_verified.py`, comparing the merged catalog with the tip's catalog.
 
-Duplicate ids in either catalog always fail, and so does a base branch that is missing one of the
-trusted files (the gate fails closed).
+An id is **gated** when:
+
+- an entry that is `verified` in the merged catalog differs in any field from the tip's entry (a
+  promotion, a new verified entry or any edit to one); or
+- an entry that is `verified` on the tip is changed, demoted or removed.
+
+Gated changes need an **APPROVED review on the PR's current head SHA** by a login listed in
+`.github/MAINTAINERS` who is **not the PR author**. An approval of an older commit does not count. A
+later `CHANGES_REQUESTED` from the same reviewer cancels their approval, and so does a dismissal. Duplicate
+ids in either catalog always fail.
 
 ### Branch protection (repository settings)
 
-A repository cannot enforce its own protection, so an admin must set this up on `main`:
+A repository cannot enforce its own protection. These settings on `main` are **REQUIRED**; without
+them the checks above can be bypassed:
 
-- Require pull requests before merging, with at least one approval.
+- Require a pull request before merging.
+- Require branches to be up to date before merging, or use a merge queue. Otherwise the gate may have
+  judged a stale base.
+- Dismiss stale pull request approvals when new commits are pushed.
+- Require approval of the most recent reviewable push.
 - Require review from Code Owners. `.github/CODEOWNERS` assigns `/.github/`, `/tools/`, `/schema/` and
   `/catalog.json` to `@dotech/taikuri-coder-mcp-bank-maintainers` (a placeholder team: create it, or
-  replace it with real logins).
-- Require the `validate` and `verified-gate` status checks to pass.
-- Do not allow bypassing these settings, and restrict who can push to `main`.
+  replace it with real logins). This also protects the gate workflow itself: `pull_request_review`
+  runs use the workflow file from the PR's merge ref, so a change to `.github/` must never merge
+  without maintainer review.
+- Require the status checks `validate` and `verified-gate` to pass.
+- Include administrators (do not allow bypassing these settings), and restrict who can push to `main`.
 
 ## Promoting an entry to verified
 
@@ -104,7 +122,8 @@ that changes that file and get it merged by an existing maintainer.
    "reviewed": "source at tag v1.2.3 (commit abc1234); npm tarball matches"
    ```
    Keep `registry_name` if the entry has one. Run `python3 tools/validate.py`.
-4. **Open a pull request** that contains only this change. Another maintainer should approve it.
+4. **Open a pull request** that contains only this change. Another maintainer (not you) must approve it
+   on the latest commit. The gate does not accept the author's own approval.
 5. **When the version changes,** a verified entry has to be reviewed again before the pin is bumped.
    Otherwise, set `trust` back to `registry` or `community` and remove the three `verified_*` fields.
    The importer never touches verified entries, so this is always a manual pull request.

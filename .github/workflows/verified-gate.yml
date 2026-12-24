@@ -1,59 +1,90 @@
 name: verified-gate
 
-# Maintainer gate for trust "verified". Runs in the context of the BASE branch
-# (pull_request_target), so a pull request cannot change the scripts, the
-# MAINTAINERS list or this workflow to get past it. The PR's catalog.json is
-# read only as data with `git show`; nothing from the PR is ever executed.
-# The job fails closed: missing base scripts or a missing PR catalog fail it.
+# Maintainer gate for trust "verified".
+# - Scripts and MAINTAINERS come from the CURRENT tip of the base branch, fetched inside the job.
+# - The PR is never executed: its commits are fetched and merged into the tip with
+#   `git merge-tree` (a pure object computation), and the merged catalog.json is read as data.
+# - Gated changes need an APPROVED review on the PR head SHA by a maintainer who is not the
+#   PR author (reviews are fetched with the GitHub API as data).
+# - Fails closed: missing trusted files, a moved head, a merge conflict or a missing catalog fail it.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
 
 permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: verified-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   verified-gate:
     runs-on: ubuntu-latest
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      REPO: ${{ github.repository }}
+      SERVER: ${{ github.server_url }}
+      TOKEN: ${{ github.token }}
+      GATE: ${{ github.workspace }}/../gate
     steps:
-      - name: Check out the base branch (trusted scripts and MAINTAINERS)
+      - name: Check out the base branch (no PR code)
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0
 
-      - name: Require trusted files on the base branch
-        run: |
-          for f in tools/check_verified.py tools/validate.py .github/MAINTAINERS; do
-            if [ ! -f "$f" ]; then echo "ERROR: $f is missing on the base branch; failing closed"; exit 1; fi
-          done
-
-      - name: Fetch the PR catalog.json as data only
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          SERVER: ${{ github.server_url }}
-          REPO: ${{ github.repository }}
-          TOKEN: ${{ github.token }}
+      - name: Resolve the current base tip and the PR head (data only)
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/gate"
-          cp catalog.json "$RUNNER_TEMP/gate/base.json" 2>/dev/null || echo "no base catalog.json (treated as empty)"
+          mkdir -p "$GATE"
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          git -c http.extraheader="$AUTH" fetch --no-tags --depth=1 "$SERVER/$REPO.git" \
-            "+refs/pull/$PR_NUMBER/head:refs/remotes/pr/head"
-          test "$(git rev-parse refs/remotes/pr/head)" = "$HEAD_SHA" || { echo "ERROR: PR head moved; re-run"; exit 1; }
-          git show "$HEAD_SHA:catalog.json" > "$RUNNER_TEMP/gate/head.json"
+          git -c http.extraheader="$AUTH" fetch --no-tags "$SERVER/$REPO.git" \
+            "+refs/heads/$BASE_REF:refs/remotes/gate/base" \
+            "+refs/pull/$PR_NUMBER/head:refs/remotes/gate/head"
+          TIP="$(git rev-parse refs/remotes/gate/base)"
+          GOT="$(git rev-parse refs/remotes/gate/head)"
+          if [ "$GOT" != "$HEAD_SHA" ]; then
+            echo "ERROR: PR head is $GOT but the event says $HEAD_SHA; a newer run will check it"; exit 1
+          fi
+          echo "base tip: $TIP (event base: $BASE_SHA)"
+          git checkout --quiet --detach "$TIP"
+          echo "TIP=$TIP" >> "$GITHUB_ENV"
 
-      - name: Validate the PR catalog with the base validator
-        run: python3 -I tools/validate.py "$RUNNER_TEMP/gate/head.json"
+      - name: Require trusted files on the base tip
+        run: |
+          for f in tools/check_verified.py tools/validate.py .github/MAINTAINERS; do
+            if [ ! -f "$f" ]; then echo "ERROR: $f is missing on the base tip; failing closed"; exit 1; fi
+          done
 
-      - name: Check verified changes with the base gate
+      - name: Merge the PR into the base tip without executing it
+        run: |
+          set -euo pipefail
+          if ! TREE="$(git merge-tree --write-tree "$TIP" "$HEAD_SHA")"; then
+            echo "ERROR: the PR does not merge cleanly into $BASE_REF; rebase it"; echo "$TREE"; exit 1
+          fi
+          TREE="$(printf '%s\n' "$TREE" | head -n1)"
+          git show "$TIP:catalog.json" > "$GATE/base.json" 2>/dev/null || echo "no catalog.json on base tip (treated as empty)"
+          git show "$TREE:catalog.json" > "$GATE/merged.json"
+
+      - name: Fetch PR reviews (data only)
         env:
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$REPO/pulls/$PR_NUMBER/reviews" --paginate --jq '.[]' > "$GATE/reviews.jsonl"
+
+      - name: Validate the merged catalog with the base validator
+        run: python3 -I tools/validate.py "$GATE/merged.json"
+
+      - name: Check verified changes (maintainer approval on the head SHA)
         run: >
           python3 -I tools/check_verified.py
-          "$RUNNER_TEMP/gate/base.json" "$RUNNER_TEMP/gate/head.json"
-          .github/MAINTAINERS "$PR_AUTHOR"
+          "$GATE/base.json" "$GATE/merged.json" .github/MAINTAINERS
+          --reviews "$GATE/reviews.jsonl" --head-sha "$HEAD_SHA" --author "$PR_AUTHOR"

@@ -124,13 +124,13 @@ The importer only writes `registry` entries. It never changes `verified` or `com
 
 ## How verification works
 
-Only maintainers listed in [`.github/MAINTAINERS`](.github/MAINTAINERS) can add, change or remove a
-`verified` entry. The `verified-gate` workflow runs on `pull_request_target`, using the scripts and the
-maintainer list from the base branch. It reads the PR's `catalog.json` only as data and never runs PR
-code. `.github/CODEOWNERS` asks for maintainer review of `/.github/`, `/tools/`, `/schema/` and
-`/catalog.json`. Both protections only bind once branch protection requires them; see
-[CONTRIBUTING.md](CONTRIBUTING.md#branch-protection-repository-settings). The review steps are in
-[CONTRIBUTING.md](CONTRIBUTING.md#promoting-an-entry-to-verified).
+Only maintainers listed in [`.github/MAINTAINERS`](.github/MAINTAINERS) can authorise adding,
+changing or removing a `verified` entry. The `verified-gate` workflow merges the PR into the current
+tip of the base branch without running any PR code. It then compares the catalogs and requires an
+approving review on the PR's head commit by a maintainer who is not the PR author. The scripts and the
+maintainer list come from the base tip. These protections only bind once branch protection requires
+them; see [CONTRIBUTING.md](CONTRIBUTING.md#branch-protection-repository-settings). The review steps
+are in [CONTRIBUTING.md](CONTRIBUTING.md#promoting-an-entry-to-verified).
 
 ## License
 
