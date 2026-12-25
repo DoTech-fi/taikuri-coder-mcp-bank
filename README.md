@@ -1,6 +1,6 @@
-# taikuri-coder MCP bank
+# MCP bank (for taikuri-mcp)
 
-The bank is a catalog of MCP servers that taikuri-coder
+The bank is a catalog of MCP servers that taikuri-mcp
 can install. All of it lives in one file, `catalog.json`. Every entry gives a pinned command or an
 https URL, the environment variable names it needs (names only, never values), and a trust level.
 
@@ -41,7 +41,7 @@ Its shape:
 - Entries are sorted by `id`. Ids are unique and stay the same over time.
 - **Formatting:** the file is exactly Python's `json.dumps(catalog, indent=2)` followed by one `"\n"`.
   Non-ASCII is escaped as `\uXXXX`, `& < >` are written as they are, and the separators are `", "` and
-  `": "`. Any tool that writes the file, including the taikuri-coder client, must produce these exact
+  `": "`. Any tool that writes the file, including the taikuri-mcp client, must produce these exact
   bytes. `validate.py` reports the first line that differs.
 - `transport` is `stdio` (start `run.command` with `run.args`) or `http` (connect to `url`).
 - `run.command` is always one of `npx`, `uvx` or `docker`, in exactly one shape each:
@@ -79,10 +79,10 @@ Clients should always show the trust level to the user.
 2. Run `python3 tools/validate.py` until it prints `OK`, then `python3 tools/validate.py --online`.
 3. Open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### With taikuri-coder
+### With taikuri-mcp
 
-The taikuri-coder CLI has a `taikuri-coder mcp bank add` command for proposing entries. Its options
-are in the taikuri-coder documentation. Whatever it produces must pass `tools/validate.py` and arrive
+The taikuri-mcp CLI has a `taikuri-mcp bank add` command for proposing entries (and `taikuri-mcp bank publish <id>`
+to open the pull request). Its options are in the taikuri-mcp documentation. Whatever it produces must pass `tools/validate.py` and arrive
 here as a pull request like any other change. New entries are `community` or `registry`, never
 `verified`.
 

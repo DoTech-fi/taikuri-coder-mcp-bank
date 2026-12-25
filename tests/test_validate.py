@@ -287,3 +287,15 @@ class TestInvisibleAndLimits(unittest.TestCase):
     def test_too_many_or_too_long_arguments_are_refused(self):
         self.assertTrue(any("at most" in e for e in self.errs(["-y", "pkg@1.0.0"] + ["x"] * 40)))
         self.assertTrue(any("longer than" in e for e in self.errs(["-y", "pkg@1.0.0", "a" * 300])))
+
+
+class TestPlainDisplayText(unittest.TestCase):
+    def test_display_fields_refuse_control_and_invisible_characters(self):
+        for bad in ("x\u202ey", "x\u200by", "x\x07y", "x\u2028y", "x\u2029y", "x\ufffdy"):
+            for field in ("title", "summary", "verified_by", "reviewed"):
+                e = {field: bad}
+                self.assertTrue(any("invisible" in m for m in validate.entry_errors(e)), (field, repr(bad)))
+        self.assertTrue(any("invisible" in m for m in validate._env_errors({"name": "A", "description": "x\u202ey"})))
+
+    def test_letters_of_any_script_are_fine(self):
+        self.assertEqual(validate.plain_text_errors("title", "Caf\u00e9 \u6f22\u5b57 \u05e2\u05d1\u05e8\u05d9\u05ea"), [])

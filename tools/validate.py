@@ -9,6 +9,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -131,6 +132,16 @@ MAX_ARGS = 32
 MAX_ARG_LEN = 256
 
 
+def plain_text_errors(label, text):
+    """Display text (title, summary, ...) may hold letters of any script but no control, invisible-format or
+    line/paragraph-separator characters and no U+FFFD (what invalid bytes decode to). Same rule as the Go clients
+    (bank.PlainText)."""
+    for ch in text:
+        if unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") or ch == "\ufffd":
+            return [f"{label} contains a control, invisible or invalid character (U+{ord(ch):04X})"]
+    return []
+
+
 def run_errors(run, env_names=None):
     """Problems with a run object. env_names: names declared in the entry's env list."""
     if not isinstance(run, dict):
@@ -197,6 +208,9 @@ def entry_errors(e):
         errs.append(f'id "{e["id"]}" must match {ID_RE.pattern}')
     if isinstance(e.get("title"), str) and (not e["title"].strip() or len(e["title"]) > TITLE_MAX):
         errs.append(f"title must be 1..{TITLE_MAX} characters")
+    for f in ("title", "summary", "verified_by", "reviewed"):
+        if isinstance(e.get(f), str):
+            errs += plain_text_errors(f, e[f])
     s = e.get("summary")
     if isinstance(s, str):
         if not s.strip() or len(s) > SUMMARY_MAX:
@@ -283,6 +297,8 @@ def _env_errors(v):
             errs.append(f"{f} must be true or false")
     if "description" in v and not isinstance(v["description"], str):
         errs.append("description must be a string")
+    elif isinstance(v.get("description"), str):
+        errs += plain_text_errors("env description", v["description"])
     return errs
 
 

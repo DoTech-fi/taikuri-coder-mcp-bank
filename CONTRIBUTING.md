@@ -11,7 +11,7 @@ You need only Python 3. There are no dependencies.
      rewrites the file in the canonical format.)
    - Use `"trust": "community"` for anything you add by hand. For servers in the official MCP Registry,
      use `python3 tools/import_registry.py --name <registry name>` instead. It creates a `registry` entry.
-   - Use exactly one of these `run` shapes (the validator and the taikuri-coder client both enforce them):
+   - Use exactly one of these `run` shapes (the validator and the taikuri-mcp client both enforce them):
      - `npx`: `["-y", "<npm-name>@<x.y.z>", ...program args]`. The version is a full `x.y.z`
        (prerelease and build suffixes are allowed). No `1.x`, no `1.2`, no git, URL or `github:` specs,
        and no option where the package belongs.
