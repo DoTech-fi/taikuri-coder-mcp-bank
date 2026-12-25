@@ -132,12 +132,43 @@ MAX_ARGS = 32
 MAX_ARG_LEN = 256
 
 
+# Code points the terminal may not show as themselves, beyond the Unicode categories below. The ranges are the Go
+# standard library's tables for Variation_Selector and Other_Default_Ignorable_Code_Point (the Go clients' rule).
+_VARIATION_SELECTORS = ((0x180B, 0x180D), (0x180F, 0x180F), (0xFE00, 0xFE0F), (0xE0100, 0xE01EF))
+_OTHER_DEFAULT_IGNORABLE = ((0x34F, 0x34F), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x2065, 0x2065), (0x3164, 0x3164),
+                            (0xFFA0, 0xFFA0), (0xFFF0, 0xFFF8), (0xE0000, 0xE0FFF))
+_ALSO_HIDDEN = (0x2800, 0xFFFC, 0xFFFD)
+
+
+def is_hidden(ch):
+    """True for a character a terminal may not show as itself (same rule as safetext.Hidden in the Go clients):
+    anything that is not graphic (control, format, line/paragraph separator, unassigned, private use, surrogate),
+    every space other than U+0020, variation selectors, other default-ignorable code points, and U+2800, U+FFFC,
+    U+FFFD.
+
+    Checked against the Go rule over every code point: the only differences are characters assigned in a newer Unicode
+    version than the Go toolchain knows (Go then refuses them, Python accepts), so Python never refuses more than the
+    clients do. The clients are the install-time gate."""
+    cp = ord(ch)
+    if ch == " ":
+        return False
+    if cp in _ALSO_HIDDEN:
+        return True
+    for lo, hi in _VARIATION_SELECTORS + _OTHER_DEFAULT_IGNORABLE:
+        if lo <= cp <= hi:
+            return True
+    cat = unicodedata.category(ch)
+    if cat == "Zs":
+        return True
+    return cat[0] not in "LMNPS"  # C* (control, format, surrogate, private use, unassigned) and Zl, Zp
+
+
 def plain_text_errors(label, text):
-    """Display text (title, summary, ...) may hold letters of any script but no control, invisible-format or
-    line/paragraph-separator characters and no U+FFFD (what invalid bytes decode to). Same rule as the Go clients
-    (bank.PlainText)."""
+    """Display text (title, summary, ...) may hold letters of any script but nothing a terminal may not show as
+    itself (see is_hidden), no tab or newline (these are one-line fields), and no invalid text. Same rule as the Go
+    clients (bank.PlainText)."""
     for ch in text:
-        if unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") or ch == "\ufffd":
+        if ch in "\t\n" or is_hidden(ch):
             return [f"{label} contains a control, invisible or invalid character (U+{ord(ch):04X})"]
     return []
 
