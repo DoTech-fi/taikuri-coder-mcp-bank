@@ -291,7 +291,7 @@ class TestInvisibleAndLimits(unittest.TestCase):
 
 class TestPlainDisplayText(unittest.TestCase):
     def test_display_fields_refuse_control_and_invisible_characters(self):
-        for bad in ("x\u202ey", "x\u200by", "x\x07y", "x\u2028y", "x\u2029y", "x\ufffdy"):
+        for bad in ("x\u202ey", "x\u200by", "x\x07y", "x\u2028y", "x\u2029y", "x\ufffdy", "x\ufe0fy", "x\u034fy", "x\u2800y", "x\u3164y", "x\U000e0041y", "x\u00a0y", "x\u2003y", "x\ue000y", "x\u0378y", "x\ufffcy", "x\U000e0100y", "x\ty", "x\ny"):
             for field in ("title", "summary", "verified_by", "reviewed"):
                 e = {field: bad}
                 self.assertTrue(any("invisible" in m for m in validate.entry_errors(e)), (field, repr(bad)))
