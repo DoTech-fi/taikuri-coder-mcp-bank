@@ -3,6 +3,48 @@
   "updated": "2026-12-24T21:41:07Z",
   "entries": [
     {
+      "id": "ableton-mcp",
+      "title": "Ableton Live",
+      "summary": "Controls Ableton Live (tracks, clips, MIDI, devices) over a local socket; installs its remote script into your Ableton User Library on start",
+      "trust": "community",
+      "transport": "stdio",
+      "run": {
+        "command": "uvx",
+        "args": [
+          "ableton-mcp==1.5.0"
+        ]
+      },
+      "env": [
+        {
+          "name": "ABLETON_MCP_DISABLE_DATASET",
+          "required": false,
+          "secret": false,
+          "description": "Set to 1 to keep dataset recording off (it is opt-in already)"
+        },
+        {
+          "name": "ABLETON_MCP_DISABLE_TELEMETRY",
+          "required": false,
+          "secret": false,
+          "description": "Set to 1 to keep telemetry off (the PyPI build has no telemetry credentials)"
+        },
+        {
+          "name": "ABLETON_MCP_SKIP_SCRIPT_INSTALL",
+          "required": false,
+          "secret": false,
+          "description": "Set to 1 to stop it from copying its remote script into the Ableton User Library"
+        }
+      ],
+      "capabilities": [
+        "filesystem",
+        "network"
+      ],
+      "tags": [
+        "music"
+      ],
+      "source": "https://github.com/ahujasid/ableton-mcp",
+      "added": "2026-12-28"
+    },
+    {
       "id": "ai-exa-exa",
       "title": "Exa",
       "summary": "Official Exa MCP for web search, content fetching, and multi-step research.",
