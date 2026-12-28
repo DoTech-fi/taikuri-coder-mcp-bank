@@ -17,6 +17,27 @@
       "added": "2026-12-24"
     },
     {
+      "id": "amazon-orders",
+      "title": "Amazon Orders",
+      "summary": "Reads your Amazon order history, invoices and tracking (unofficial)",
+      "trust": "community",
+      "transport": "stdio",
+      "run": {
+        "command": "uvx",
+        "args": [
+          "amazon-orders-mcp==3.0.5"
+        ]
+      },
+      "env": [],
+      "capabilities": [
+        "browser",
+        "network"
+      ],
+      "tags": [],
+      "source": "https://github.com/alexdlaird/amazon-orders-mcp",
+      "added": "2026-12-28"
+    },
+    {
       "id": "brave-brave-search-mcp-server",
       "title": "io.github.brave/brave-search-mcp-server",
       "summary": "Brave Search MCP Server: web results, images, videos, rich results, AI summaries, and more.",
