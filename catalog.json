@@ -19,7 +19,7 @@
     {
       "id": "amazon-orders",
       "title": "Amazon Orders",
-      "summary": "Reads your Amazon order history, invoices and tracking (unofficial)",
+      "summary": "Reads your Amazon order history, invoices and tracking. You sign in to your Amazon account in a browser; the session cookies stay on disk (unofficial)",
       "trust": "community",
       "transport": "stdio",
       "run": {
@@ -31,7 +31,9 @@
       "env": [],
       "capabilities": [
         "browser",
-        "network"
+        "filesystem",
+        "network",
+        "secrets"
       ],
       "tags": [],
       "source": "https://github.com/alexdlaird/amazon-orders-mcp",
