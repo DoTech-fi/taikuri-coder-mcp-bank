@@ -1,15 +1,70 @@
-# MCP bank (for taikuri-mcp)
+# MCP bank
 
-The bank is a catalog of MCP servers that taikuri-mcp
-can install. All of it lives in one file, `catalog.json`. Every entry gives a pinned command or an
-https URL, the environment variable names it needs (names only, never values), and a trust level.
+A small, public catalog of [MCP](https://modelcontextprotocol.io) servers that tools can install **safely**.
+The whole bank is one file, [`catalog.json`](catalog.json). Each entry names exactly what will run, with a
+**pinned version**, which environment variables it needs (names only, never values), what it can touch, and
+how much anyone has checked it.
 
-## How clients use it
+It is built for two clients:
 
-Clients fetch the raw file from `main`:
+- **[llmx](https://github.com/taikuri-infra/llmx)**, a terminal app for local LLMs and MCP servers on Apple Silicon.
+- **taikuri-coder**, which installs the same servers for its workers (its client is called `taikuri-mcp`).
+
+Why a bank and not "paste a command from a README"? An MCP server is third-party code that runs on your
+machine as you. The bank refuses the usual traps: no `latest`, no unpinned `npx`, no shell tricks
+(`; & | $ ( )` and friends), no `docker -v` or `--privileged`, https only. What is left is a command you can
+read before it runs.
+
+## Use it from llmx
 
 ```
-https://raw.githubusercontent.com/dotech/taikuri-coder-mcp-bank/main/catalog.json
+llmx mcp bank github            # search the bank
+llmx mcp install <id>           # shows exactly what will run and its trust level, then asks
+llmx mcp env <name> <VAR>       # set a variable the server needs (secrets are asked for without echo)
+llmx mcp start <name>           # runs it behind a local proxy; prints the URL to give your client
+```
+
+In the llmx TUI the same thing is tab 6 (MCP), key `i`. llmx shows the trust level, the command and the
+variables before it installs anything, hides secret values from logs and errors, and starts the server with
+only the environment you gave it.
+
+For a server that is **not** in the bank (for example a project on your own disk), llmx has
+`llmx mcp add-local`. Those servers are marked `local` and are never sent to the bank.
+
+## Use it from your own tool
+Fetch `catalog.json` from `main` and follow the [format reference](#format-reference-for-client-authors).
+Clients must show the trust level to the user, must refuse any `version` other than `1`, and must run
+`run` exactly as written (never through a shell).
+
+## Add a server
+Open a pull request that adds one object to `catalog.json` with `"trust": "community"`.
+
+1. Pin an exact version: `uvx name==1.2.3`, `npx -y name@1.2.3`, or `docker run -i --rm ... image:tag`.
+2. Read the package before you propose it. Fill `env` honestly (names only; mark real secrets `secret: true`)
+   and `capabilities` honestly (`filesystem`, `network`, `browser`, `secrets`, `shell`, ...). If it keeps
+   cookies or tokens on disk, or writes files outside its own folder, say so in `capabilities` and in `summary`.
+3. Run `python3 tools/validate.py` and `python3 tools/validate.py --online`. CI runs the same checks.
+4. In the pull request, link the source, say what the server does, and say what you checked.
+
+Details and the exact rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Registry servers can be imported with
+`tools/import_registry.py` (see below). Nobody can add a `verified` entry without a maintainer's review.
+
+## Trust levels
+
+| trust | What it means | What it does NOT mean |
+|---|---|---|
+| `verified` | A DoTech maintainer reviewed this exact pinned version (the `reviewed` field says what was reviewed, for example "source at tag v0.0.41"). They also recorded `verified_by` and `verified_at`. | It is not a guarantee of safety, a security audit of every dependency, or a claim about any other version. When the pin changes, the entry must be reviewed again. |
+| `registry` | When it was imported, the server was listed and active in the official [MCP Registry](https://registry.modelcontextprotocol.io), and the entry was its latest version there. `registry_name` is its name in the registry. The registry checked that the publisher owns that namespace (GitHub account or domain). | Nobody audited the code. The registry checks namespace ownership, not behaviour. A registry entry can still do anything its command allows. |
+| `community` | Someone proposed it by pull request and it passed the format and safety checks (pinned versions, command allowlist, no shell metacharacters, https only, no dangerous docker flags). | No code review and no identity check. Read the source before you use it. |
+
+Most entries are `registry` or `community`. Treat both as "someone else's code".
+
+## Format reference (for client authors)
+
+A client fetches the raw file from `main`:
+
+```
+https://raw.githubusercontent.com/DoTech-fi/taikuri-coder-mcp-bank/main/catalog.json
 ```
 
 Its shape:
@@ -61,17 +116,7 @@ The full contract is in [`schema/entry.schema.json`](schema/entry.schema.json) a
 [`schema/catalog.schema.json`](schema/catalog.schema.json). [`tools/validate.py`](tools/validate.py)
 is the reference implementation, and CI runs it on every change.
 
-## Trust levels
-
-| trust | What it means | What it does NOT mean |
-|---|---|---|
-| `verified` | A DoTech maintainer reviewed this exact pinned version (the `reviewed` field says what was reviewed, for example "source at tag v0.0.41"). They also recorded `verified_by` and `verified_at`. | It is not a guarantee of safety, a security audit of every dependency, or a claim about any other version. When the pin changes, the entry must be reviewed again. |
-| `registry` | When it was imported, the server was listed and active in the official [MCP Registry](https://registry.modelcontextprotocol.io), and the entry was its latest version there. `registry_name` is its name in the registry. The registry checked that the publisher owns that namespace (GitHub account or domain). | Nobody audited the code. The registry checks namespace ownership, not behaviour. A registry entry can still do anything its command allows. |
-| `community` | Someone proposed it by pull request and it passed the format and safety checks (pinned versions, command allowlist, no shell metacharacters, https only, no dangerous docker flags). | No code review and no identity check. Read the source before you use it. |
-
-Clients should always show the trust level to the user.
-
-## Adding an entry
+## Adding an entry (all the ways)
 
 ### By hand
 
